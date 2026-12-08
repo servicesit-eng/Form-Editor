@@ -1349,10 +1349,26 @@ function exportTemplateJson(id){if(!isUuid(id)||!token){toast('กรุณา�
  var base=String(bundle.template&&bundle.template.name||'form').replace(/[\\/:*?"<>|]+/g,'_').slice(0,80)||'form';a.href=url;a.download=base+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);toast('ส่งออก '+base+' แล้ว',{type:'ok'})})
  .catch(function(e){toast('ส่งออกฟอร์มไม่สำเร็จ: '+e.message,{type:'bad',ms:7000})})}
 function chooseTemplateImport(){if(!token){toast('กรุณาเข้าสู่ระบบผู้ดูแลก่อนนำเข้า',{type:'warn'});return}
- var input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=function(){if(input.files&&input.files[0])readTemplateImport(input.files[0])};input.click()}
-function readTemplateImport(file){if(file.size>3000000){toast('ไฟล์ใหญ่เกิน 3 MB',{type:'bad'});return}
- var reader=new FileReader();reader.onerror=function(){toast('อ่านไฟล์ไม่สำเร็จ',{type:'bad'})};reader.onload=function(){var bundle;try{bundle=JSON.parse(String(reader.result||''))}catch(e){toast('ไฟล์ JSON ไม่ถูกต้อง',{type:'bad'});return}
- if(!bundle||bundle.format!=='dontum-form-template'||bundle.formatVersion!==1||!bundle.template||!Array.isArray(bundle.fields)){toast('ไฟล์นี้ไม่ใช่แพ็กเกจแม่แบบฟอร์มที่รองรับ',{type:'bad'});return}
+ var input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.multiple=true;input.title='เลือกไฟล์ JSON แพ็กเกจ หรือเลือก form_templates และ form_fields พร้อมกัน';input.onchange=function(){if(input.files&&input.files.length)readTemplateImport(Array.prototype.slice.call(input.files))};input.click()}
+function importJsonValue(value){if(typeof value==='string'){try{return JSON.parse(value.replace(/^\uFEFF/,''))}catch(e){return value}}return value}
+function importFieldRows(value,rows){value=importJsonValue(value);if(Array.isArray(value))value.forEach(function(row){if(row&&typeof row==='object')rows.push(row)});else if(value&&typeof value==='object'){if(value.field_type)rows.push(value);else if(Array.isArray(value.rows))importFieldRows(value.rows,rows);else if(Array.isArray(value.data))importFieldRows(value.data,rows)}}
+function normalizeTemplateImport(docs){var packages=[],templates=[],fieldRows=[];
+ function walk(value){value=importJsonValue(value);if(Array.isArray(value)){value.forEach(walk);return}if(!value||typeof value!=='object')return;
+ if(value.format==='dontum-form-template'){if(String(value.formatVersion)!=='1')throw new Error('เวอร์ชันแพ็กเกจ JSON นี้ยังไม่รองรับ');var packageFields=importJsonValue(value.fields);if(!value.template||!Array.isArray(packageFields))throw new Error('แพ็กเกจ JSON มีข้อมูลไม่ครบ');packages.push({format:value.format,formatVersion:1,exportedAt:value.exportedAt||null,template:value.template,fields:packageFields});return}
+ if(value.data&&typeof value.data==='object')walk(value.data);if(value.rows)walk(value.rows);if(value.form_templates)walk(value.form_templates);if(value.templates)walk(value.templates);if(value.form_fields)importFieldRows(value.form_fields,fieldRows);
+ if(value.template&&typeof value.template==='object'){var nestedFields=importJsonValue(value.fields);if(Array.isArray(nestedFields)){packages.push({format:'dontum-form-template',formatVersion:1,template:value.template,fields:nestedFields});return}walk(value.template)}
+ if(value.field_type&&(value.template_id||value.form_template_id)){fieldRows.push(value);return}
+ var ownFields=importJsonValue(value.fields);if(Array.isArray(ownFields)){if(value.name){packages.push({format:'dontum-form-template',formatVersion:1,template:value,fields:ownFields});return}importFieldRows(ownFields,fieldRows)}
+ if(value.name&&(value.schema||value.page_width_mm!=null||value.page_height_mm!=null)&&!value.field_type)templates.push(value)}
+ docs.forEach(walk);if(packages.length){if(packages.length!==1||templates.length||fieldRows.length)throw new Error('เลือกไฟล์แม่แบบเพียง 1 ชุดต่อครั้ง');return packages[0]}
+ var matches=templates.filter(function(t){return fieldRows.some(function(f){return String(f.template_id||f.form_template_id||'')===String(t.id||'')})});var template=matches.length===1?matches[0]:(templates.length===1?templates[0]:null);
+ if(!template)throw new Error('ไม่พบแม่แบบเดียวในไฟล์ JSON — ใช้ไฟล์ส่งออก JSON ของระบบ หรือเลือกไฟล์แม่แบบที่ต้องการเพียงรายการเดียว');
+ var fields=fieldRows.filter(function(f){return String(f.template_id||f.form_template_id||'')===String(template.id||'')});if(!fields.length)throw new Error('ไฟล์นี้มีเฉพาะข้อมูลแม่แบบ ยังไม่มีฟิลด์ของฟอร์ม — เลือกไฟล์ public.form_templates และ public.form_fields พร้อมกัน หรือใช้ปุ่มส่งออก JSON จากหน้าแบบฟอร์ม');
+ var schema=importJsonValue(template.schema);if(!schema||typeof schema!=='object'||Array.isArray(schema))schema={page:{widthMm:Number(template.page_width_mm)||210,heightMm:Number(template.page_height_mm)||297,orientation:'portrait'},elements:[]};
+ return{format:'dontum-form-template',formatVersion:1,exportedAt:new Date().toISOString(),template:{name:template.name||'',description:template.description||'',schema:schema,page_width_mm:template.page_width_mm||null,page_height_mm:template.page_height_mm||null},fields:fields}}
+function readImportJsonFile(file){return new Promise(function(resolve,reject){var reader=new FileReader();reader.onerror=function(){reject(new Error('อ่านไฟล์ไม่สำเร็จ: '+file.name))};reader.onload=function(){try{resolve(JSON.parse(String(reader.result||'').replace(/^\uFEFF/,'')))}catch(e){reject(new Error('ไฟล์ JSON ไม่ถูกต้อง: '+file.name))}};reader.readAsText(file)})}
+function readTemplateImport(files){var list=Array.isArray(files)?files:[files];if(!list.length)return;var total=list.reduce(function(n,file){return n+(Number(file.size)||0)},0);if(total>3000000){toast('ไฟล์รวมกันใหญ่เกิน 3 MB',{type:'bad'});return}
+ Promise.all(list.map(readImportJsonFile)).then(function(docs){var bundle=normalizeTemplateImport(docs);if(!bundle||!bundle.template||!Array.isArray(bundle.fields)){toast('โครงสร้าง JSON ไม่รองรับ',{type:'bad'});return}
  if(bundle.fields.length>200){toast('จำนวนฟิลด์เกินกำหนด (สูงสุด 200)',{type:'bad'});return}
  var srcName=String(bundle.template.name||'').trim();if(!srcName){toast('ไฟล์ไม่มีชื่อฟอร์ม',{type:'bad'});return}
  var pageWidth=Number(bundle.template.page_width_mm||(bundle.template.schema&&bundle.template.schema.page&&bundle.template.schema.page.widthMm)||210),pageHeight=Number(bundle.template.page_height_mm||(bundle.template.schema&&bundle.template.schema.page&&bundle.template.schema.page.heightMm)||297);
@@ -1363,8 +1379,8 @@ function readTemplateImport(file){if(file.size>3000000){toast('ไฟล์ใ�
  '<button class="btn" data-close-modal>ยกเลิก</button><button class="btn pri" id="imGo">นำเข้าเป็นฉบับร่าง</button>');
  miniA4('#imPreview',previewFields,{});$('#imName').focus();$('#imName').select();$('#imGo').onclick=function(){var name=$('#imName').value.trim();if(!name){toast('กรุณาระบุชื่อฟอร์ม',{type:'warn'});return}var btn=$('#imGo');btn.disabled=true;btn.textContent='กำลังนำเข้า…';
  rawApi('importFormTemplate',{bundle:bundle,newName:name},true,{timeout:60000}).then(function(res){closeModal();invalidate('getFormTemplate');invalidate('getFormTemplates');toast('นำเข้า '+res.name+' แล้ว ('+res.fieldsCount+' ฟิลด์) — บันทึกเป็นฉบับร่าง',{type:'ok',ms:5000});return syncAdmin().then(function(){openBuilder(res.id)}).catch(function(e){toast('นำเข้าแล้ว แต่โหลดข้อมูลฟอร์มใหม่ไม่สำเร็จ: '+e.message,{type:'bad',ms:8000})})})
- .catch(function(e){btn.disabled=false;btn.textContent='นำเข้าเป็นฉบับร่าง';toast('นำเข้าไม่สำเร็จ: '+e.message,{type:'bad',ms:8000})})}}
- reader.readAsText(file)}
+ .catch(function(e){btn.disabled=false;btn.textContent='นำเข้าเป็นฉบับร่าง';toast('นำเข้าไม่สำเร็จ: '+e.message,{type:'bad',ms:8000})})}
+ }).catch(function(e){toast(e&&e.message||'นำเข้าไฟล์ JSON ไม่สำเร็จ',{type:'bad',ms:9000})})}
 function vForms(v){var f=S.forms;
 var list=DB.templates.filter(function(t){
 if(f.fav&&DB.favorites.indexOf(t.id)<0)return false;
