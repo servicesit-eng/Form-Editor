@@ -401,11 +401,6 @@ td.num{font-family:var(--mo);font-size:12px}td.acts{text-align:right;white-space
 .fin{width:100%;padding:11px 13px;border-radius:var(--r2);border:1px solid var(--ln2);background:var(--sf2);font-size:15px;font-family:inherit;outline:0}
 .fin:focus{border-color:var(--p4);box-shadow:0 0 0 3px rgba(14,124,134,.16);background:var(--sf)}
 textarea.fin{min-height:110px;resize:vertical}
-.pw-box{display:flex;align-items:center;gap:6px}.pw-box .fin{min-width:0;flex:1}
-.pw-toggle{flex:none;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--p6);font:inherit;font-size:11px;font-weight:600;padding:5px 8px;cursor:pointer}
-.fc.pw-field{position:relative}.fc.pw-field .fci{padding-right:34px}
-.sheet .pw-toggle{position:absolute;right:2px;top:50%;transform:translateY(-50%);font:600 7px 'Noto Sans Thai',sans-serif;padding:1px 3px;border-radius:4px;line-height:1.2}
-.pw-policy-copy{margin:0;text-align:center;font-size:16px;line-height:1.8;font-weight:700;color:var(--p6)}
 .fopts{display:flex;flex-direction:column;gap:8px}
 .fopt{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:var(--r2);border:1px solid var(--ln2);background:var(--sf2);cursor:pointer;font-size:14.5px}
 .fopt.on{border-color:var(--p5);background:color-mix(in srgb,var(--cy) 12%,var(--sf));font-weight:600}
@@ -567,8 +562,7 @@ html,body{margin:0;padding:0;font-family:'Noto Sans Thai','Sarabun',sans-serif;c
 <button class="rail-item" data-go="mine"><i></i><span>คำขอของฉัน</span><b class="cnt" data-cnt="mine"></b></button></div>
 <div class="rgrp"><span class="rlb">องค์กร</span>
 <button class="rail-item" data-go="staff"><i></i><span>บุคลากร</span><b class="cnt" data-cnt="staff"></b></button>
-<button class="rail-item" data-go="brand"><i></i><span>ตราสัญลักษณ์</span></button>
-<button class="rail-item" data-go="password"><i></i><span>กฎรหัสผ่าน</span></button></div>
+<button class="rail-item" data-go="brand"><i></i><span>ตราสัญลักษณ์</span></button></div>
 <div class="rgrp"><span class="rlb">มุมมอง</span><button class="rail-item" data-go="public"><i></i><span>หน้าสาธารณะ</span></button></div>
 <div class="rfoot"><div class="clock"><div class="d"><span class="lv"></span><span id="clockDate">—</span></div><div class="t" id="clockTime">--:--:--</div><div class="z">เวลาประเทศไทย · UTC+7</div></div></div>
 </nav>
@@ -653,8 +647,6 @@ var POS=['นักวิชาการคอมพิวเตอร์','เ�
 var NAMES=[['นาย','สมชาย','ใจดี'],['นาง','สมหญิง','รักงาน'],['นางสาว','พรทิพย์','แสงทอง'],['นาย','อนุชา','มั่นคง'],['นางสาว','กัลยา','ศรีสุข'],['นาย','ธีรพงษ์','พัฒนกุล']];
 var FT=['label','title','logo','text_input','textarea','date','radio','checkbox','select','signature','checkbox_agree','divider'];
 var INP=['text_input','textarea','date','radio','checkbox','select','signature','checkbox_agree'];
-var PASSWORD_POLICY={minLength:8,requireDigit:true,requireSpecial:true};
-var passwordPolicyPopupTimer=null;
 var OPT=['radio','checkbox','select'];
 var MAX_FIELDS=200;
 var FTL={label:'ข้อความ',title:'หัวข้อ',logo:'โลโก้',text_input:'ช่องข้อความ',textarea:'ข้อความยาว',date:'วันที่',radio:'ตัวเลือกเดียว',checkbox:'หลายตัวเลือก',select:'รายการเลือก',signature:'ลายเซ็น',checkbox_agree:'ยอมรับข้อตกลง',divider:'เส้นคั่น'};
@@ -745,11 +737,6 @@ function logAct(text,kind){DB.activity.unshift({id:uid('a_'),text:text,kind:kind
 DB.activity=DB.activity.slice(0,30);persist();paintBell()}
 var NET={cache:new Map(),fly:new Map(),active:0};
 try{var cc=JSON.parse(localStorage.getItem(CCH)||'{}');Object.keys(cc).forEach(function(k){NET.cache.set(k,cc[k])})}catch(e){}
-var privateCacheActions=['getFormSubmissions','getFormSubmissionsFiltered','getArchivedSubmissions','getFormSubmission','printFormSubmission','getPublicFormSubmission','getSubmissionCredentials'];
-var purgedApiCache=false;Array.from(NET.cache.keys()).forEach(function(k){var a=k.split('|')[1];if(privateCacheActions.indexOf(a)>=0){NET.cache.delete(k);purgedApiCache=true}});
-if(purgedApiCache){try{var kept={};NET.cache.forEach(function(v,k){kept[k]=v});localStorage.setItem(CCH,JSON.stringify(kept))}catch(e){}}
-var purgedLocalSecrets=false;DB.submissions.forEach(function(s){var t=tpl(s.template_id);if(!t||!s.data)return;var clean=safeSubmissionData(s.data,t.fields||[]);
-if(JSON.stringify(clean)!==JSON.stringify(s.data)){s.data=clean;purgedLocalSecrets=true}});if(purgedLocalSecrets)persistNow();
 var cacheSave=debounce(function(){try{var o={},n=0;NET.cache.forEach(function(v,k){if(n++<40)o[k]=v});localStorage.setItem(CCH,JSON.stringify(o))}catch(e){}},1200);
 var QUEUE=[],legacyQueuedMutations=0,legacyBlockedActions=['submitFormAnonymous','updateSubmissionStatus','archiveSubmission','unarchiveSubmission'];try{QUEUE=JSON.parse(localStorage.getItem(OBX))||[]}catch(e){QUEUE=[]}
 legacyQueuedMutations=QUEUE.filter(function(j){return j&&legacyBlockedActions.indexOf(j.action)>=0}).length;
@@ -879,6 +866,10 @@ function tickClock(){var now=new Date(),t=$('#clockTime'),d=$('#clockDate');if(!
 try{t.textContent=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
 d.textContent=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(now)}
 catch(e){t.textContent=now.toLocaleTimeString('th-TH');d.textContent=now.toLocaleDateString('th-TH')}}
+function normalizeTextValidation(v){if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){v={}}}
+v=v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+var n=Number(v.minLength);if(!Number.isInteger(n)||n<0||n>2000)n=0;
+return{minLength:n,requireLetters:v.requireLetters===true,requireDigits:v.requireDigits===true,requireSpecial:v.requireSpecial===true}}
 function norm(f){f=f||{};
 var read=function(v,d){if(v===null||v===undefined||v==='')return{v:d,u:''};var s=String(v).trim(),x=parseFloat(s);if(!isFinite(x))return{v:d,u:''};return{v:x,u: /%$/.test(s)?'%':/px$/i.test(s)?'px':/mm$/i.test(s)?'mm':''}};
 var pick=function(a){for(var i=0;i<a.length;i++){if(f[a[i]]!==null&&f[a[i]]!==undefined&&f[a[i]]!=='')return f[a[i]]}return null};
@@ -888,6 +879,7 @@ var mm=function(q,max){return q.u==='%'?q.v*max/100:q.u==='px'?q.v/MM:q.v};
 var r=Object.assign({},f),rid=pick(['id','field_id','fieldId','uuid']),rname=pick(['name','field_name','fieldName','key']),rtype=pick(['field_type','fieldType','type','kind']);if((r.id===null||r.id===undefined||r.id==='')&&rid!==null)r.id=rid;if((r.name===null||r.name===undefined||r.name==='')&&rname!==null)r.name=String(rname);if((r.field_type===null||r.field_type===undefined||r.field_type==='')&&rtype!==null)r.field_type=String(rtype);
 var w=clamp(mm(rw,PW),3,PW),h=clamp(mm(rh,PH),1,PH);
 r.options=Array.isArray(o)?o.map(String).filter(Boolean):[];
+r.validation=normalizeTextValidation(f.validation);
 r.auto_grow=f.auto_grow===true||f.auto_grow===1||String(f.auto_grow||'').toLowerCase()==='true';
 r.field_group=typeof f.field_group==='string'?f.field_group.trim():(typeof f.group_name==='string'?f.group_name.trim():'');
 r.width=w;r.height=h;
@@ -895,20 +887,18 @@ r.pos_x=clamp(mm(rx,PW),0,PW-w);r.pos_y=clamp(mm(ry,PH),0,PH-h);
 r.font_size=clamp(read(f.font_size,14).v,6,72);return r}
 function setStaleFieldIds(t,ids){var u=[],seen={};(ids||[]).forEach(function(id){id=String(id||'');if(id&&isUuid(id)&&!seen[id]){seen[id]=1;u.push(id)}});
 try{Object.defineProperty(t,'_staleFieldIds',{value:u,writable:true,configurable:true,enumerable:false})}catch(e){t._staleFieldIds=u}return u}
-function isCredentialField(f){return !!(f&&INP.indexOf(f.field_type)>=0&&/password|รหัสผ่าน/i.test(String(f.name||'')+' '+String(f.label||'')))}
-function passwordPolicyText(){return '(ตัวอักษรภาษาอังกฤษพิมพ์เล็ก-พิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ (!, @, $ ฯ.) รวมแล้วไม่น้อยกว่า '+PASSWORD_POLICY.minLength+' ตัวอักษร)'}
-function passwordRuleError(value,policy){policy=policy||PASSWORD_POLICY;if(!value)return '';
-var special=false;for(var i=0;i<value.length;i++){var c=value.charCodeAt(i);if((c>=33&&c<=47)||(c>=58&&c<=64)||(c>=91&&c<=96)||(c>=123&&c<=126)){special=true;break}}
-if(Array.from(value).length<policy.minLength||!/[0-9]/.test(value)||!special)return 'รหัสผ่านไม่เป็นไปตามเงื่อนไข '+passwordPolicyText();return ''}
-function safeSubmissionData(data,fields){var out=Object.assign({},data||{});(fields||[]).forEach(function(f){if(isCredentialField(f))delete out[f.name]});return out}
-function clearFillCredentialValues(fields){(fields||[]).forEach(function(f){if(isCredentialField(f)&&S.fill.data)S.fill.data[f.name]=''});
-$$('#fillSimple [data-fn], #fillCanvas [data-fname]').forEach(function(el){var n=el.dataset.fn||el.dataset.fname;
-if((fields||[]).some(function(f){return isCredentialField(f)&&f.name===n}))el.value=''})}
-function applyPasswordPolicy(p){if(!p)return;var n=Number(p.minLength);if(Number.isInteger(n)&&n>=8&&n<=64)PASSWORD_POLICY={minLength:n,requireDigit:true,requireSpecial:true};
-var title=$('#modalTitle'),body=$('#modalBody');if(title&&body&&!$('#modalScrim').hidden&&title.textContent==='เงื่อนไขรหัสผ่าน')body.innerHTML='<p class="pw-policy-copy" role="status">'+esc(passwordPolicyText())+'</p>'}
-function refreshPasswordPolicy(){return rawApi('getPasswordPolicy',{},false).then(applyPasswordPolicy).catch(function(){})}
-function addPasswordToggle(container,input){container.classList.add('pw-field');var b=mk('button','pw-toggle','แสดง');b.type='button';b.dataset.pwToggle='1';b.setAttribute('aria-label','แสดงรหัสผ่าน');container.appendChild(b)}
-function fieldFingerprint(f){return JSON.stringify([f&&f.field_type||'',f&&f.label||'',String(f&&f.value||''),Array.isArray(f&&f.options)?f.options:[],f&&f.required===true,f&&f.auto_grow===true,f&&f.field_group||'',Number(f&&f.pos_x||0),Number(f&&f.pos_y||0),Number(f&&f.width||0),Number(f&&f.height||0),Number(f&&f.font_size||0),f&&f.font_family||'',f&&f.font_weight||'',f&&f.text_color||'',f&&f.bg_color||'',f&&f.border_style||'',f&&f.border_color||'',f&&f.text_align||'',f&&f.default_value||'',f&&f.placeholder||'',f&&f.css_class||''])}
+function textValidationActive(f){if(!f||['text_input','textarea'].indexOf(f.field_type)<0)return false;
+var v=normalizeTextValidation(f.validation);return v.minLength>0||v.requireLetters||v.requireDigits||v.requireSpecial}
+function textValidationHint(f){var v=normalizeTextValidation(f.validation),parts=[];
+if(v.requireLetters)parts.push('อักษรไทยหรืออังกฤษ');if(v.requireDigits)parts.push('ตัวเลข');if(v.requireSpecial)parts.push('อักขระพิเศษ');
+if(!textValidationActive(f))return '';if(v.minLength)return 'กรอกอย่างน้อย '+v.minLength+' ตัว'+(parts.length?' และต้องมี'+parts.join(' และ'):'');return 'กรอกและต้องมี'+parts.join(' และ')}
+function textValidationError(f,value){if(!textValidationActive(f))return '';
+var v=normalizeTextValidation(f.validation),s=String(value||'').trim(),label=f.label||f.name||'ช่องนี้';if(!s)return 'กรุณากรอก '+label;
+var count=Array.from(s).length;if(v.minLength&&count<v.minLength)return label+' ต้องมีอย่างน้อย '+v.minLength+' ตัวอักษร';
+if(v.requireLetters&&!/\p{L}/u.test(s))return label+' ต้องมีอักษรไทยหรืออังกฤษอย่างน้อย 1 ตัว';
+if(v.requireDigits&&!/\p{N}/u.test(s))return label+' ต้องมีตัวเลขอย่างน้อย 1 ตัว';
+if(v.requireSpecial&&!/[^\p{L}\p{N}\p{M}\s]/u.test(s))return label+' ต้องมีอักขระพิเศษอย่างน้อย 1 ตัว';return ''}
+function fieldFingerprint(f){return JSON.stringify([f&&f.field_type||'',f&&f.label||'',String(f&&f.value||''),Array.isArray(f&&f.options)?f.options:[],f&&f.required===true,f&&f.auto_grow===true,f&&f.field_group||'',Number(f&&f.pos_x||0),Number(f&&f.pos_y||0),Number(f&&f.width||0),Number(f&&f.height||0),Number(f&&f.font_size||0),f&&f.font_family||'',f&&f.font_weight||'',f&&f.text_color||'',f&&f.bg_color||'',f&&f.border_style||'',f&&f.border_color||'',f&&f.text_align||'',f&&f.default_value||'',f&&f.placeholder||'',f&&f.css_class||'',normalizeTextValidation(f&&f.validation)])}
 function dedupeFields(fields){var out=[],byId=Object.create(null),byName=Object.create(null),byFp=Object.create(null),stale=[];
 (fields||[]).forEach(function(raw){if(!raw||typeof raw!=='object')return;
 var f=norm(raw),id=String(f.id||''),real=isUuid(id),name=String(f.name||'').trim().toLowerCase(),fp=fieldFingerprint(f);
@@ -921,7 +911,7 @@ return{fields:out,stale:mergeIds(stale)}}
 function mergeIds(){var out=[],seen={};Array.prototype.forEach.call(arguments,function(list){(list||[]).forEach(function(id){id=String(id||'');if(id&&!seen[id]){seen[id]=1;out.push(id)}})});return out}
 function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function fieldEl(f,mode,data,pfx){var el=document.createElement('div');
-el.className='cf ft-'+f.field_type+(f.required&&INP.indexOf(f.field_type)>=0?' req':'');
+el.className='cf ft-'+f.field_type+((f.required||textValidationActive(f))&&INP.indexOf(f.field_type)>=0?' req':'');
 el.dataset.fid=f.id;if(f.field_group)el.dataset.group=f.field_group;if(f.auto_grow)el.dataset.grow='1';
 var s=el.style,gh=f.auto_grow?S.grow.get(f.id):0;
 s.left=f.pos_x+'mm';s.top=f.pos_y+'mm';s.width=f.width+'mm';
@@ -933,10 +923,6 @@ s.border=(f.border_style&&f.border_style!=='none'&&f.field_type!=='divider'&&f.f
 el.appendChild(content(f,mode,data||{},pfx||''));return el}
 function content(f,mode,data,pfx){var fc=mk('div','fc'),t=f.field_type;
 var val=String(data[f.name]==null?'':data[f.name]);
-if(isCredentialField(f)){
-if(mode==='fill'||mode==='review'){fc.classList.add('cy');var pw=document.createElement('input');pw.type='password';pw.className='fci';pw.dataset.fname=f.name;pw.value=val||'';pw.autocomplete='off';pw.spellcheck=false;pw.setAttribute('aria-label',f.label||'รหัสผ่าน');
-if(mode==='review')pw.readOnly=true;fc.appendChild(pw);addPasswordToggle(fc,pw);return fc}
-if(mode==='print'){fc.textContent=val;return fc}}
 if(t==='logo'){fc.classList.add('cy');
 if(f.value&&String(f.value).indexOf('data:image/')===0){var im=document.createElement('img');im.src=f.value;im.className='lgi';im.alt=f.label||'โลโก้';fc.appendChild(im)}
 else if(mode!=='print')fc.appendChild(mk('span','ph','โลโก้'));return fc}
@@ -946,29 +932,29 @@ if(t==='text_input'||t==='date'||t==='select'){fc.classList.add('cy');
 if(mode==='fill'){var c;
 if(t==='select'){c=document.createElement('select');c.appendChild(new Option('-- เลือก --',''));
 (f.options.length?f.options:['ตัวเลือก 1','ตัวเลือก 2']).forEach(function(o){c.appendChild(new Option(o,o))});c.value=val}
-else{c=document.createElement('input');c.type=t==='date'?'date':'text';c.placeholder=t==='date'?'':(f.label||'');c.value=val||f.value||''}
+else{c=document.createElement('input');c.type=t==='date'?'date':'text';c.placeholder=t==='date'?'':(f.label||'');c.value=val||f.value||'';if(t==='text_input'&&textValidationActive(f)){c.required=true;c.title=textValidationHint(f)}}
 c.className='fci';c.dataset.fname=f.name;c.setAttribute('aria-label',f.label||f.name);fc.appendChild(c)}
-else if(mode==='print'||mode==='review')fc.textContent=(t==='date'&&val)?new Date(val).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):val;
+else if(mode==='print')fc.textContent=(t==='date'&&val)?new Date(val).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):val;
 else fc.appendChild(mk('span','ph',t==='date'?'__/__/____':t==='select'?'▼ '+(f.options[0]||f.label||'เลือก'):(f.value||f.label||'ช่องกรอก')));
 return fc}
-if(t==='textarea'){if(mode==='fill'){var a=document.createElement('textarea');a.className='fci';a.dataset.fname=f.name;a.placeholder=f.label||'';a.value=val||f.value||'';fc.appendChild(a)}
-else if(mode==='print'||mode==='review')fc.textContent=val;else fc.appendChild(mk('span','ph',f.value||f.label||'ข้อความยาว'));return fc}
+if(t==='textarea'){if(mode==='fill'){var a=document.createElement('textarea');a.className='fci';a.dataset.fname=f.name;a.placeholder=f.label||'';a.value=val||f.value||'';if(textValidationActive(f)){a.required=true;a.title=textValidationHint(f)}fc.appendChild(a)}
+else if(mode==='print')fc.textContent=val;else fc.appendChild(mk('span','ph',f.value||f.label||'ข้อความยาว'));return fc}
 if(t==='radio'||t==='checkbox'){fc.classList.add('cy');
 var g=mk('div','og'+(f.height>15?' col':'')),opts=f.options.length?f.options:['ตัวเลือก 1','ตัวเลือก 2'];
 var chosen=val.split(', ').filter(Boolean);
 opts.forEach(function(o){var l=mk('label','ol');
 if(mode==='fill'){var i=document.createElement('input');i.type=t;i.className='oi';i.name=pfx+f.id;i.value=o;i.dataset.fname=f.name;i.checked=chosen.indexOf(o)>=0;l.appendChild(i)}
-else{var b=mk('span','ob'+(t==='radio'?' rd':''));if((mode==='print'||mode==='review')&&chosen.indexOf(o)>=0)b.textContent=t==='radio'?'●':'✓';l.appendChild(b)}
+else{var b=mk('span','ob'+(t==='radio'?' rd':''));if(mode==='print'&&chosen.indexOf(o)>=0)b.textContent=t==='radio'?'●':'✓';l.appendChild(b)}
 l.appendChild(document.createTextNode(o));g.appendChild(l)});
 fc.appendChild(g);return fc}
 if(t==='signature'){var sg=mk('div','sg'),ln=mk('div','sgl');
 if(mode==='fill'){var si=document.createElement('input');si.type='text';si.className='fci';si.dataset.fname=f.name;si.placeholder='พิมพ์ชื่อเพื่อลงนาม';si.value=val;ln.appendChild(si)}
-else if(mode==='print'||mode==='review')ln.textContent=val;
+else if(mode==='print')ln.textContent=val;
 sg.appendChild(ln);sg.appendChild(mk('div','sgc',f.label?'('+f.label+')':''));fc.appendChild(sg);return fc}
 if(t==='checkbox_agree'){var r=mk('div','ag'),txt=f.value||f.label||'ยอมรับข้อตกลง';
 if(mode==='fill'){var cb=document.createElement('input');cb.type='checkbox';cb.className='oi';cb.dataset.fname=f.name;cb.checked=!!val;cb.id='ag_'+pfx+f.id;
 r.appendChild(cb);var lb=mk('label','',txt);lb.htmlFor='ag_'+pfx+f.id;r.appendChild(lb)}
-else{r.appendChild(mk('span','ob',(mode==='print'||mode==='review')&&val?'✓':''));r.appendChild(mk('span','',txt))}
+else{r.appendChild(mk('span','ob',mode==='print'&&val?'✓':''));r.appendChild(mk('span','',txt))}
 fc.appendChild(r);return fc}
 return fc}
 function measureGrow(fields){var need=(fields||[]).filter(function(f){return f.auto_grow});
@@ -1055,26 +1041,20 @@ w.document.write(sheetHTML(fields,data,title,true));w.document.close()}
 function csv(rows,name){var q=function(v){return DQ+String(v==null?'':v).split(DQ).join(DQ+DQ)+DQ};
 download(BOMC+rows.map(function(r){return r.map(q).join(',')}).join(CRLF),name,'text/csv;charset=utf-8');
 toast('ส่งออก '+name+' แล้ว',{type:'ok'})}
-function clearPasswordPolicyPopupTimer(){if(passwordPolicyPopupTimer){clearTimeout(passwordPolicyPopupTimer);passwordPolicyPopupTimer=null}}
-function modal(title,body,foot){clearPasswordPolicyPopupTimer();$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modalFoot').innerHTML=foot||'';$('#modalFoot').hidden=!foot;$('#modalScrim').hidden=false;
+function modal(title,body,foot){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modalFoot').innerHTML=foot||'';$('#modalScrim').hidden=false;
 $$('[data-close-modal]',$('#modalScrim')).forEach(function(b){b.onclick=closeModal})}
-function closeModal(){clearPasswordPolicyPopupTimer();$('#modalScrim').hidden=true}
-function showPasswordPolicyPopup(message){if(!S.fill||!(S.fill.fields||[]).some(isCredentialField))return;
-modal(message?'ตรวจสอบรหัสผ่าน':'เงื่อนไขรหัสผ่าน','<p class="pw-policy-copy" role="status">'+esc(message||passwordPolicyText())+'</p>','');
-$$('[data-close-modal]',$('#modalScrim')).forEach(function(b){b.setAttribute('aria-label','ปิดคำแนะนำรหัสผ่าน')});
-passwordPolicyPopupTimer=setTimeout(closeModal,3000)}
+function closeModal(){$('#modalScrim').hidden=true}
 $('#modalScrim').onclick=function(e){if(e.target.id==='modalScrim')closeModal()};
 $('#helpScrim').onclick=function(e){if(e.target.id==='helpScrim')$('#helpScrim').hidden=true};
 function openDrawer(kicker,title,body,foot){$('#drawerKicker').textContent=kicker;$('#drawerTitle').textContent=title;
 $('#drawerBody').innerHTML=body;$('#drawerFoot').innerHTML=foot||'';$('#drawer').hidden=false;$('#drawerScrim').hidden=false}
-function closeDrawer(){var body=$('#drawerBody');if(body){$$('[data-secret-value]',body).forEach(function(i){i.value=''});body.innerHTML='';body.onclick=null}
-var foot=$('#drawerFoot');if(foot){foot.innerHTML='';foot.onclick=null}$('#drawer').hidden=true;$('#drawerScrim').hidden=true}
+function closeDrawer(){$('#drawer').hidden=true;$('#drawerScrim').hidden=true}
 $('#drawerClose').onclick=closeDrawer;$('#drawerScrim').onclick=closeDrawer;
 function miniA4(sel,fields,data){requestAnimationFrame(function(){var w=$(sel);if(!w)return;
-var c=paintSheet(sel+' .sc',fields,'review',data);if(!c)return;
+var c=paintSheet(sel+' .sc',fields,'print',data);if(!c)return;
 var z=w.clientWidth/SPX;w.style.height=(parseFloat(c.dataset.sheetH||PH)*MM*z)+'px';
 c.style.transform='scale('+z+')';c.style.transformOrigin='0 0'})}
-function showPub(v){if(v!=='ok'&&S.lastSub)S.lastSub.data=safeSubmissionData(S.lastSub.data,S.lastSub.fields);S.pubView=v;var map={home:'pvHome',forms:'pvForms',fill:'pvFill',ok:'pvOk',status:'pvStatus'};
+function showPub(v){S.pubView=v;var map={home:'pvHome',forms:'pvForms',fill:'pvFill',ok:'pvOk',status:'pvStatus'};
 $$('.pv').forEach(function(s){s.classList.toggle('active',s.id===map[v])});
 $$('#pubNav .pnav').forEach(function(b){b.classList.toggle('on',b.dataset.pnav===v||(v==='ok'&&b.dataset.pnav==='status'))});
 $('#pubMain').scrollTop=0;
@@ -1119,7 +1099,7 @@ function uniqueFields(fields){var seen={},out=[];
 var n=String(f.name||'').trim().toLowerCase().replace(/[^a-z0-9_]/g,'_')||('field_'+(i+1));
 if(seen[n]){var k=2;while(seen[n+'_'+k])k++;n=n+'_'+k}seen[n]=1;var c=Object.assign({},f);c.name=n;out.push(c)});return out}
 function previewFields(id,t){if(S.b.id===id&&Array.isArray(S.b.fields)&&S.b.fields.length)return JSON.parse(JSON.stringify(S.b.fields));return (t&&t.fields)||[]}
-function initFillData(){var d={};S.fill.fields.forEach(function(f){if(INP.indexOf(f.field_type)>=0)d[f.name]=isCredentialField(f)?'':(OPT.concat('checkbox_agree').indexOf(f.field_type)>=0?'':(f.value||''))});
+function initFillData(){var d={};S.fill.fields.forEach(function(f){if(INP.indexOf(f.field_type)>=0)d[f.name]=(OPT.concat('checkbox_agree').indexOf(f.field_type)>=0)?'':(f.value||'')});
 S.fill.data=d;S.fill.errors={}}
 var fillBusy=false;
 function openFill(rawId){var id=fixUuid(rawId)||String(rawId||'');
@@ -1151,9 +1131,8 @@ function renderFillSimple(){var box=$('#fillSimple');
 var inputs=S.fill.fields.filter(function(f){return INP.indexOf(f.field_type)>=0});
 if(!inputs.length){box.innerHTML=emptyHTML('forms','ฟอร์มนี้ยังไม่มีช่องให้กรอก','');return}
 box.innerHTML=inputs.map(function(f,i){var v=S.fill.data[f.name]==null?'':S.fill.data[f.name];
-var label=esc(f.label||FTL[f.field_type]||f.name),rq=f.required?'<span class="rq">*</span>':'',ctl;
-if(isCredentialField(f))ctl='<div class="pw-box"><input class="fin" type="password" autocomplete="off" spellcheck="false" data-fn="'+esc(f.name)+'" placeholder="'+label+'" value="'+esc(v)+'"><button class="pw-toggle" type="button" data-pw-toggle="1" aria-label="แสดงรหัสผ่าน">แสดง</button></div>';
-else if(f.field_type==='textarea')ctl='<textarea class="fin" data-fn="'+esc(f.name)+'" placeholder="'+label+'">'+esc(v)+'</textarea>';
+var label=esc(f.label||FTL[f.field_type]||f.name),rq=(f.required||textValidationActive(f))?'<span class="rq">*</span>':'',ctl;
+if(f.field_type==='textarea')ctl='<textarea class="fin" data-fn="'+esc(f.name)+'" placeholder="'+label+'"'+(textValidationActive(f)?' required':'')+'>'+esc(v)+'</textarea>';
 else if(f.field_type==='date')ctl='<input class="fin" type="date" data-fn="'+esc(f.name)+'" value="'+esc(v)+'">';
 else if(f.field_type==='select'){var o=f.options.length?f.options:['ตัวเลือก 1','ตัวเลือก 2'];
 ctl='<select class="fin" data-fn="'+esc(f.name)+'"><option value="">-- เลือก --</option>'+o.map(function(x){return '<option value="'+esc(x)+'"'+(v===x?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>'}
@@ -1163,8 +1142,9 @@ ctl='<div class="fopts" data-fn="'+esc(f.name)+'" data-ft="'+f.field_type+'">'+o
 return '<label class="fopt'+(sel.indexOf(x)>=0?' on':'')+'"><input type="'+f.field_type+'" name="fs_'+esc(f.id)+'" value="'+esc(x)+'"'+(sel.indexOf(x)>=0?' checked':'')+'><span>'+esc(x)+'</span></label>'}).join('')+'</div>'}
 else if(f.field_type==='checkbox_agree')ctl='<label class="fopt'+(v?' on':'')+'" data-fn="'+esc(f.name)+'" data-ft="checkbox_agree"><input type="checkbox"'+(v?' checked':'')+'><span>'+esc(f.value||f.label||'ยอมรับข้อตกลง')+'</span></label>';
 else if(f.field_type==='signature')ctl='<input class="fin" type="text" data-fn="'+esc(f.name)+'" placeholder="พิมพ์ชื่อ-นามสกุลเพื่อลงนาม" value="'+esc(v)+'"><div class="fhint">การพิมพ์ชื่อถือเป็นการลงนามอิเล็กทรอนิกส์</div>';
-else ctl='<input class="fin" type="text" data-fn="'+esc(f.name)+'" placeholder="'+label+'" value="'+esc(v)+'">';
+else ctl='<input class="fin" type="text" data-fn="'+esc(f.name)+'" placeholder="'+label+'" value="'+esc(v)+'"'+(f.field_type==='text_input'&&textValidationActive(f)?' required':'')+'>';
 return '<div class="fsc" data-card="'+esc(f.name)+'"><div class="fq"><span class="n">'+String(i+1).padStart(2,'0')+'</span><span>'+label+'</span>'+rq+'</div>'+ctl+
+(textValidationActive(f)?'<div class="fhint">'+esc(textValidationHint(f))+'</div>':'')+
 (f.field_type==='checkbox'?'<div class="fhint">เลือกได้มากกว่า 1 ข้อ</div>':'')+'<div class="ferr" hidden></div></div>'}).join('')}
 function syncPaper(n){var f=S.fill.fields.filter(function(x){return x.name===n})[0];if(!f)return;
 var el=$('#fillCanvas').querySelector('[data-fid="'+cssEsc(f.id)+'"]');if(!el)return;
@@ -1183,19 +1163,19 @@ var f=S.fill.fields.filter(function(x){return x.name===n})[0];if(!f)return;
 var el=$('#fillCanvas').querySelector('[data-fid="'+cssEsc(f.id)+'"]');if(el)el.style.outline='2px solid #F43F5E';
 var c=$('#fillSimple').querySelector('[data-card="'+cssEsc(n)+'"]');
 if(c){c.classList.add('err');var e=$('.ferr',c);if(e){e.hidden=false;e.textContent=S.fill.errors[n]}}})}
-function updateProgress(){var req=S.fill.fields.filter(function(f){return f.required&&INP.indexOf(f.field_type)>=0});
+function updateProgress(){var req=S.fill.fields.filter(function(f){return (f.required||textValidationActive(f))&&INP.indexOf(f.field_type)>=0});
 var done=req.filter(function(f){return String(S.fill.data[f.name]||'').trim()}).length,p=$('#fillProgress')||$('#fillProg');
 $('i',p).style.width=(req.length?Math.round(done/req.length*100):100)+'%';
 $('b',p).textContent=done+'/'+req.length+' ช่องบังคับ';p.classList.toggle('done',done===req.length)}
 function validateFill(){var e={};
 S.fill.fields.forEach(function(f){if(INP.indexOf(f.field_type)<0)return;
 var v=String(S.fill.data[f.name]||'').trim();
-if(f.required&&!v)e[f.name]='กรุณากรอก '+(f.label||FTL[f.field_type]);
-else if(f.field_type==='date'&&v&&!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v))e[f.name]='รูปแบบวันที่ไม่ถูกต้อง';
-else if(isCredentialField(f)&&v){var pe=passwordRuleError(v);if(pe)e[f.name]=pe}
-else if(v.length>5000)e[f.name]='ข้อความยาวเกินไป'});
+if((f.required||textValidationActive(f))&&!v)e[f.name]='กรุณากรอก '+(f.label||FTL[f.field_type]);
+if(!e[f.name]&&textValidationActive(f)){var te=textValidationError(f,v);if(te)e[f.name]=te}
+if(!e[f.name]&&f.field_type==='date'&&v&&!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v))e[f.name]='รูปแบบวันที่ไม่ถูกต้อง';
+if(!e[f.name]&&v.length>5000)e[f.name]='ข้อความยาวเกินไป'});
 S.fill.errors=e;return e}
-function focusErr(name){var n=name||Object.keys(S.fill.errors)[0];if(!n)return;
+function focusErr(){var n=Object.keys(S.fill.errors)[0];if(!n)return;
 var f=S.fill.fields.filter(function(x){return x.name===n})[0];if(!f)return;
 var t=S.fill.mode==='simple'?$('#fillSimple').querySelector('[data-card="'+cssEsc(n)+'"]'):$('#fillCanvas').querySelector('[data-fid="'+cssEsc(f.id)+'"]');
 if(t){t.scrollIntoView({block:'center',behavior:'smooth'});var i=t.querySelector('input,textarea,select');if(i)setTimeout(function(){i.focus()},300)}}
@@ -1211,9 +1191,7 @@ if(!name){toast('กรุณากรอกชื่อ-นามสกุล�
 if(!/^[0-9]{13}$/.test(cid)){toast('เลขบัตรประชาชนต้องเป็นตัวเลข 13 หลัก',{type:'warn'});$('#fillCid').focus();return}
 if(S.fill.mode==='paper')Object.assign(S.fill.data,collectFill($('#fillCanvas'),S.fill.fields));
 var e=validateFill();
-if(Object.keys(e).length){var firstError=Object.keys(e)[0],passwordErrorField=S.fill.fields.filter(function(f){return isCredentialField(f)&&e[f.name]})[0];
-markErrors();focusErr(passwordErrorField?passwordErrorField.name:firstError);
-if(passwordErrorField)showPasswordPolicyPopup(e[passwordErrorField.name]);else toast(e[firstError],{type:'warn'});return}
+if(Object.keys(e).length){markErrors();focusErr();toast(e[Object.keys(e)[0]],{type:'warn'});return}
 if(!isUuid(S.fill.tpl)){toast('ฟอร์มร่างยังส่งจริงไม่ได้ — ให้ผู้ดูแลบันทึกและเผยแพร่ก่อน',{type:'warn'});return}
 var t=tpl(S.fill.tpl),data=Object.assign({},S.fill.data),btn=$('#fillSend'),oldText=btn.textContent;
 btn.disabled=true;btn.textContent='กำลังส่งคำขอ…';
@@ -1221,9 +1199,8 @@ rawApi('submitFormAnonymous',{templateId:S.fill.tpl,formData:data,citizenId:cid,
 .then(function(res){if(!res||!isUuid(res.id))throw new Error('เซิร์ฟเวอร์ไม่ยืนยันรหัสคำขอ');
 var id=String(res.id).toLowerCase(),rid=res.referenceId||id.slice(0,8).toUpperCase(),submittedAt=res.submittedAt||new Date().toISOString();
 S.lastSub={id:id,referenceId:rid,cid:cid,templateName:t?t.name:'',fields:S.fill.fields,data:data};
-clearFillCredentialValues(S.fill.fields);
 DB.submissions.unshift({id:id,_cid:cid,template_id:S.fill.tpl,template_name:t?t.name:'',submitted_by_name:name,
-department:data.department||'',status:'SUBMITTED',created_at:submittedAt,archived_at:null,referenceId:rid,data:safeSubmissionData(data,S.fill.fields)});
+department:data.department||'',status:'SUBMITTED',created_at:submittedAt,archived_at:null,referenceId:rid,data:data});
 persist();paintCounts();$('#okName').textContent=(t?t.name:'')+' · ส่งเมื่อ '+fdate(submittedAt);
 $('#okRef').textContent=rid;showPub('ok');history.replaceState(null,'','#/');
 logAct('คำขอใหม่ #'+rid+' — '+(t?t.name:''),'info');invalidate();toast('บันทึกคำขอเรียบร้อยแล้ว',{type:'ok'})})
@@ -1288,12 +1265,8 @@ $$('.fopt',w).forEach(function(l){l.classList.toggle('on',$('input',l).checked)}
 clearErr(n);updateProgress();syncPaper(n);return}
 var nn=t.dataset&&t.dataset.fn;if(!nn)return;
 S.fill.data[nn]=t.value;clearErr(nn);updateProgress();syncPaper(nn)}
-function togglePassword(e){var b=e.target.closest('[data-pw-toggle]');if(!b)return;var box=b.parentElement,i=box&&box.querySelector('input');if(!i)return;
-i.type=i.type==='password'?'text':'password';b.textContent=i.type==='text'?'ซ่อน':'แสดง';b.setAttribute('aria-label',i.type==='text'?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน')}
 $('#fillSimple').addEventListener('input',simpleInput);
 $('#fillSimple').addEventListener('change',simpleInput);
-$('#fillSimple').addEventListener('click',togglePassword);
-$('#fillCanvas').addEventListener('click',togglePassword);
 function paperInput(e){var t=e.target,n=t.dataset&&t.dataset.fname;if(!n)return;
 var f=S.fill.fields.filter(function(x){return x.name===n})[0];if(!f)return;
 if(f.field_type==='radio'||f.field_type==='checkbox'){var box=$('#fillCanvas').querySelector('[data-fid="'+cssEsc(f.id)+'"]');
@@ -1305,7 +1278,7 @@ $('#fillCanvas').addEventListener('input',paperInput);
 $('#fillCanvas').addEventListener('change',paperInput);
 $('#okCopy').onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText($('#okRef').textContent);toast('คัดลอกเลขอ้างอิงแล้ว',{type:'ok'})};
 $('#okPrint').onclick=function(){if(S.lastSub)printSheet(S.lastSub.fields,S.lastSub.data,S.lastSub.templateName+' #'+S.lastSub.referenceId)};
-$('#okDl').onclick=function(){if(S.lastSub){download(sheetHTML(S.lastSub.fields,safeSubmissionData(S.lastSub.data,S.lastSub.fields),S.lastSub.templateName,false),fname(S.lastSub.templateName)+'_'+S.lastSub.referenceId+'.html');toast('ดาวน์โหลดเอกสารแล้ว (ไม่รวมรหัสผ่าน)',{type:'ok'})}};
+$('#okDl').onclick=function(){if(S.lastSub)download(sheetHTML(S.lastSub.fields,S.lastSub.data,S.lastSub.templateName,false),fname(S.lastSub.templateName)+'_'+S.lastSub.referenceId+'.html')};
 $('#okStatus').onclick=function(){showPub('status');$('#stCid').value=S.lastSub?S.lastSub.cid:'';if(S.lastSub)lookupStatus(S.lastSub.cid)};
 $('#okHome').onclick=function(){pubGo('home')};
 $('#stSearch').onclick=function(){lookupStatus($('#stCid').value.trim())};
@@ -1366,8 +1339,7 @@ builder:['ออกแบบฟอร์ม','วางฟิลด์บนก�
 inbox:['กล่องคำขอ','ตรวจพิจารณา อนุมัติ และจัดเก็บคำขอถาวร','inbox'],
 mine:['คำขอของฉัน','คำขอที่ส่งในนามบัญชีผู้ดูแลระบบ','mine'],
 staff:['บุคลากร','ทะเบียนผู้ใช้งานและสิทธิ์การเข้าถึง','users'],
-brand:['ตราสัญลักษณ์','โลโก้ที่แสดงบนหัวเว็บและเอกสาร','image'],
-password:['กฎรหัสผ่าน','กำหนดรูปแบบรหัสผ่านที่ผู้ยื่นคำขอต้องใช้','shield']};
+brand:['ตราสัญลักษณ์','โลโก้ที่แสดงบนหัวเว็บและเอกสาร','image']};
 function go(sec){if(!SECS[sec])return;
 if(S.shell!=='admin'||!token){setShell('public');openLogin();return}
 if(S.sec===sec&&$('#view').dataset.sec===sec)return;
@@ -1378,7 +1350,7 @@ $('#crumbs').innerHTML='<span>แผงจัดการ</span>'+ic('chev',12)+
 $('#main').scrollTop=0;render();if(sec==='inbox'||sec==='mine')loadSubs()}
 $$('.rail-item').forEach(function(b){b.onclick=function(){if(b.dataset.go==='public'){setShell('public');return}S.sec=null;go(b.dataset.go)}});
 function render(){var v=$('#view');v.dataset.sec=S.sec;
-var map={forms:vForms,builder:vBuilder,inbox:vInbox,mine:vMine,staff:vStaff,brand:vBrand,password:vPasswordPolicy};
+var map={forms:vForms,builder:vBuilder,inbox:vInbox,mine:vMine,staff:vStaff,brand:vBrand};
 (map[S.sec]||vForms)(v);paintCounts()}
 var head=function(k,a){return '<div class="shead"><div class="stit"><h1>'+esc(SECS[k][0])+'</h1><p>'+esc(SECS[k][1])+'</p></div><div class="sact">'+(a||'')+'</div></div>'};
 var resyncBtn='<button class="btn" data-a="resync">'+ic('broom')+'ล้างแคชและซิงก์</button>';
@@ -1660,6 +1632,13 @@ var groupNames=[];S.b.fields.forEach(function(x){var gn=String(x.field_group||''
 h+=g('กลุ่มฟิลด์','<input type="text" data-p="field_group" value="'+esc(f.field_group||'')+'" list="fieldGroupList" placeholder="เช่น ข้อมูลส่วนตัว"><datalist id="fieldGroupList">'+groupNames.map(function(gn){return '<option value="'+esc(gn)+'">'}).join('')+'</datalist>','ฟิลด์ที่ใช้ชื่อกลุ่มเดียวกันจะแสดงรวมในรายการด้านซ้าย');
 if(isIn)h+=g('ชื่อฟิลด์ (name)','<input type="text" data-p="name" value="'+esc(f.name)+'">','อังกฤษ ตัวเลข _ เท่านั้น')+
 '<label class="tg"><input type="checkbox" data-p="required"'+(f.required?' checked':'')+'>จำเป็นต้องกรอก</label>';
+if(t==='text_input'||t==='textarea'){var tv=normalizeTextValidation(f.validation);
+h+='<div style="border-top:1px solid var(--ln);padding-top:10px;margin-top:10px"><h4>'+ic('check',13)+'เงื่อนไขการกรอกข้อความ</h4>'+
+g('จำนวนขั้นต่ำ (0–2,000 ตัว)',num('validation_min_length',tv.minLength,0,2000,1),'ตั้งค่าเกิน 0 แล้วจะบังคับให้กรอก')+
+'<label class="tg"><input type="checkbox" data-p="validation_requireLetters"'+(tv.requireLetters?' checked':'')+'>ต้องมีอักษรไทยหรืออังกฤษ</label>'+
+'<label class="tg"><input type="checkbox" data-p="validation_requireDigits"'+(tv.requireDigits?' checked':'')+'>ต้องมีตัวเลขอย่างน้อย 1 ตัว</label>'+
+'<label class="tg"><input type="checkbox" data-p="validation_requireSpecial"'+(tv.requireSpecial?' checked':'')+'>ต้องมีอักขระพิเศษอย่างน้อย 1 ตัว</label>'+
+'<div class="fhint">หมวดที่เลือกต้องมีครบในคำตอบ หากไม่เลือกหมวดจะตรวจเฉพาะจำนวนขั้นต่ำ</div></div>'}
 h+='</div><div class="cs"><h4>'+ic('ruler',13)+'ตำแหน่งและขนาด</h4><div class="c2">'+
 g('X (มม.)',num('pos_x',f.pos_x,0,PW,S.b.step))+g('Y (มม.)',num('pos_y',f.pos_y,0,PH,S.b.step))+'</div><div class="c2">'+
 g('กว้าง',num('width',f.width,3,PW,S.b.step))+g('สูง',num('height',f.height,1,PH,S.b.step))+'</div>'+
@@ -1707,7 +1686,12 @@ if(key==='picklogo'){$('#logoFile').dataset.target='field';$('#logoFile').datase
 if(!b.armed){pushUndo();b.armed=true;setTimeout(function(){b.armed=false},900)}
 applyProp(f,key,el)}
 function applyProp(f,key,el){var changed=false;
-if(key==='required'){if(f.required!==el.checked){f.required=el.checked;changed=true}}
+if(key==='validation_min_length'){var n=Math.floor(Number(el.value));if(!isFinite(n))n=0;n=clamp(n,0,2000);
+var v=normalizeTextValidation(f.validation);if(v.minLength!==n){v.minLength=n;f.validation=v;changed=true}}
+else if(key.indexOf('validation_')===0){var ck=key.slice('validation_'.length),v=normalizeTextValidation(f.validation);
+var prop=ck==='requireLetters'?'requireLetters':ck==='requireDigits'?'requireDigits':ck==='requireSpecial'?'requireSpecial':'';
+if(prop&&v[prop]!==el.checked){v[prop]=el.checked;f.validation=v;changed=true}}
+else if(key==='required'){if(f.required!==el.checked){f.required=el.checked;changed=true}}
 else if(key==='auto_grow'){if(f.auto_grow!==el.checked){f.auto_grow=el.checked;S.grow.clear();changed=true}}
 else if(key==='bg_transparent'){var v=el.checked?'transparent':'#ffffff';if(f.bg_color!==v){f.bg_color=v;changed=true}}
 else if(key==='options'){var vv=el.value.split(NL).map(function(s){return s.trim()}).filter(Boolean);
@@ -1922,7 +1906,7 @@ else if(map&&typeof map==='object')value=map[key];
 if((value===null||value===undefined)&&isUuid(key))value=key;if(value===null||value===undefined){var rows=res&&res.fields;if(Array.isArray(rows))value=rows[index];else if(rows&&typeof rows==='object')value=rows[key]}
 if(value&&typeof value==='object')value=value.id||value.field_id||value.fieldId||value.uuid;
 return fixUuid(value)}
-function apiField(f,id){return{id:id,field_type:String(f.field_type||''),name:String(f.name||''),label:String(f.label||''),value:String(f.value==null?'':f.value),options:Array.isArray(f.options)?f.options.map(String):[],required:f.required===true,auto_grow:f.auto_grow===true,pos_x:Number(f.pos_x)||0,pos_y:Number(f.pos_y)||0,width:Number(f.width)||0,height:Number(f.height)||0,font_size:Number(f.font_size)||14,font_family:String(f.font_family||'Noto Sans Thai'),font_weight:String(f.font_weight||'normal'),text_color:String(f.text_color||'#111111'),bg_color:String(f.bg_color||'transparent'),border_style:String(f.border_style||'none'),border_color:String(f.border_color||'#333333'),text_align:String(f.text_align||'left'),field_group:String(f.field_group||''),default_value:f.default_value==null?null:String(f.default_value),placeholder:f.placeholder==null?null:String(f.placeholder),css_class:f.css_class==null?null:String(f.css_class)}}
+function apiField(f,id){return{id:id,field_type:String(f.field_type||''),name:String(f.name||''),label:String(f.label||''),value:String(f.value==null?'':f.value),options:Array.isArray(f.options)?f.options.map(String):[],required:f.required===true,validation:normalizeTextValidation(f.validation),auto_grow:f.auto_grow===true,pos_x:Number(f.pos_x)||0,pos_y:Number(f.pos_y)||0,width:Number(f.width)||0,height:Number(f.height)||0,font_size:Number(f.font_size)||14,font_family:String(f.font_family||'Noto Sans Thai'),font_weight:String(f.font_weight||'normal'),text_color:String(f.text_color||'#111111'),bg_color:String(f.bg_color||'transparent'),border_style:String(f.border_style||'none'),border_color:String(f.border_color||'#333333'),text_align:String(f.text_align||'left'),field_group:String(f.field_group||''),default_value:f.default_value==null?null:String(f.default_value),placeholder:f.placeholder==null?null:String(f.placeholder),css_class:f.css_class==null?null:String(f.css_class)}}
 function saveBuilder(auto){var b=S.b,t=tpl(b.id);if(!t||b.saving)return Promise.resolve();
 if(!token){if(b.dirty)writeDraftNow();var expiredState=$('#saveState');if(expiredState){expiredState.className='ss dirty';expiredState.innerHTML=ic('warn',13)+'เซสชันหมดอายุ — ฉบับร่างยังอยู่ในเครื่อง'}if(!auto)toast('เข้าสู่ระบบหมดอายุ จึงยังไม่ได้บันทึกขึ้นเซิร์ฟเวอร์ — ฉบับร่างยังอยู่ในเครื่อง',{type:'bad',ms:7000});return Promise.resolve()}
 if(b.saveBlocked){toast('การบันทึกถูกหยุดไว้ชั่วคราว เพราะผลตอบกลับจากเซิร์ฟเวอร์ไม่แน่ชัด — ปิดแล้วเปิดฟอร์มใหม่ก่อนลองอีกครั้ง',{type:'warn',ms:8000});return Promise.resolve()}
@@ -2158,16 +2142,14 @@ function setStatus(ids,st){var before=ids.map(function(id){var s=sub(id);return 
 return runSubmissionAction(ids,function(s){return{action:'updateSubmissionStatus',payload:{id:s.id,status:st}}},function(s){s.status=st;s.reviewed_at=new Date().toISOString();s.reviewed_by=S.me||'ผู้ดูแลระบบ'},label,st==='APPROVED'?'ok':'bad',function(done){before.filter(function(b){return done.indexOf(b.id)>=0}).forEach(function(b){setStatus([b.id],b.status||'SUBMITTED')})})}
 function setArch(ids,on){var before=ids.map(function(id){var s=sub(id);return s?{id:id,archived:!!s.archived_at}:null}).filter(Boolean),label=on?'เก็บเข้าคลังถาวร':'คืนจากคลัง';
 return runSubmissionAction(ids,function(s){return{action:on?'archiveSubmission':'unarchiveSubmission',payload:{id:s.id}}},function(s){s.archived_at=on?new Date().toISOString():null},label,'info',function(done){before.filter(function(b){return done.indexOf(b.id)>=0}).forEach(function(b){setArch([b.id],b.archived)})})}
-function attachCredentialValues(data,rows){var out=Object.assign({},data||{});(rows||[]).forEach(function(r){out[r.name]=r.value});return out}
 function printSub(id){var s=sub(id);if(!s)return;
 ensureFields(s.template_id).then(function(t){if(!t||!(t.fields||[]).length){toast('ไม่พบฟิลด์ต้นฉบับ',{type:'warn'});return}
-return rawApi('getSubmissionCredentials',{id:id},true).then(function(rows){printSheet(t.fields,attachCredentialValues(s.data,rows),t.name+' · #'+refOf(s))})})
-.catch(function(e){toast('โหลดรหัสผ่านสำหรับพิมพ์ไม่สำเร็จ: '+e.message,{type:'bad'})})}
+printSheet(t.fields,s.data,t.name+' · #'+refOf(s))})}
 function subDrawer(id){var s=sub(id);if(!s)return;var t=tpl(s.template_id),busy=pendingSubmissionActions.has(id);
 var tl=[{c:'',t:'ยื่นคำขอเข้าระบบ',at:s.created_at}];
 if(s.reviewed_at)tl.push({c:s.status==='APPROVED'?'ok':'bad',t:(s.status==='APPROVED'?'อนุมัติโดย ':'ไม่อนุมัติโดย ')+(s.reviewed_by||'ผู้ดูแล'),at:s.reviewed_at});
 if(s.archived_at)tl.push({c:'arch',t:'เก็บเข้าคลังถาวร',at:s.archived_at});
-var credentials=t?(t.fields||[]).filter(isCredentialField):[],vals=t?Object.keys(s.data||{}).filter(function(k){return k.charAt(0)!=='_'&&!(t.fields||[]).some(function(f){return isCredentialField(f)&&f.name===k})}).map(function(k){
+var vals=t?Object.keys(s.data||{}).filter(function(k){return k.charAt(0)!=='_'}).map(function(k){
 var f=(t.fields||[]).filter(function(y){return y.name===k})[0];
 return '<div class="fval"><span>'+esc((f&&f.label)||k)+'</span><b>'+esc(s.data[k]||'—')+'</b></div>'}).join(''):'';
 openDrawer('คำขอ #'+refOf(s),s.template_name,
@@ -2176,25 +2158,18 @@ openDrawer('คำขอ #'+refOf(s),s.template_name,
 '<dt>อ้างอิง</dt><dd><span class="ref" data-copy="'+esc(refOf(s))+'">#'+esc(refOf(s))+'</span></dd><dt>ส่งเมื่อ</dt><dd>'+fdate(s.created_at)+'</dd></dl>'+
 '<div class="dsec">ลำดับเหตุการณ์</div>'+tl.map(function(x){return '<div class="fval"><span>'+fdate(x.at)+'</span><b>'+esc(x.t)+'</b></div>'}).join('')+
 '<div class="dsec">ข้อมูลที่กรอก</div>'+(vals||'<p class="note">ไม่มีข้อมูล</p>')+
-'<div class="dsec">รหัสผ่าน HOSxP · เฉพาะผู้ดูแล</div><div id="credentialValues">'+(credentials.length?'<p class="note">กำลังโหลดข้อมูลรหัสผ่าน…</p>':'<p class="note">คำขอนี้ไม่มีช่องรหัสผ่าน</p>')+'</div>'+ 
 '<div class="dsec">เอกสาร A4</div><div class="ma4" id="dA4"><div class="sc"></div></div>',
 (s.status==='SUBMITTED'&&!s.archived_at?'<button class="btn ok" data-s="ok"'+(busy?' disabled':'')+'>'+ic('check')+'อนุมัติ</button><button class="btn bad" data-s="no"'+(busy?' disabled':'')+'>'+ic('x')+'ไม่อนุมัติ</button>':'')+
 '<button class="btn pri" data-s="print">'+ic('print')+'พิมพ์</button><button class="btn" data-s="dl">'+ic('dl')+'ดาวน์โหลด</button>'+
 '<button class="btn arch" data-s="arch"'+(busy?' disabled':'')+'>'+ic(s.archived_at?'undo':'arch')+(s.archived_at?'คืนคลัง':'เก็บถาวร')+'</button>');
 ensureFields(s.template_id).then(function(tt){if(tt)miniA4('#dA4',tt.fields||[],s.data)});
-if(credentials.length)rawApi('getSubmissionCredentials',{id:id},true).then(function(rows){var host=$('#credentialValues');if(!host||$('#drawer').hidden)return;
-if(!rows||!rows.length){host.textContent='ไม่พบข้อมูลรหัสผ่านในคำขอนี้';return}
-host.innerHTML=rows.map(function(r){return '<div class="fval"><span>'+esc(r.label||r.name)+'</span><div class="pw-box"><input class="fin" type="password" readonly autocomplete="off" data-secret-value="1" value="'+esc(r.value)+'"><button class="pw-toggle" type="button" data-pw-toggle="1">แสดง</button></div></div>'}).join('');
-var tt=tpl(s.template_id);if(tt)miniA4('#dA4',tt.fields||[],attachCredentialValues(s.data,rows))
-}).catch(function(e){var host=$('#credentialValues');if(host&&!$('#drawer').hidden)host.textContent='โหลดรหัสผ่านไม่สำเร็จ: '+e.message});
 $('#drawerBody').onclick=function(e){var c=e.target.closest('[data-copy]');
-togglePassword(e);
 if(c){if(navigator.clipboard)navigator.clipboard.writeText(c.dataset.copy);toast('คัดลอกแล้ว',{type:'ok'})}};
 $('#drawerFoot').onclick=function(e){var b=e.target.closest('[data-s]');if(!b)return;var k=b.dataset.s;
 if(k==='ok'||k==='no'){setStatus([id],k==='ok'?'APPROVED':'REJECTED');closeDrawer()}
 else if(k==='print')printSub(id);
 else if(k==='dl'){var tt=tpl(s.template_id);if(!tt||!(tt.fields||[]).length){toast('ไม่มีฟิลด์',{type:'warn'});return}
-download(sheetHTML(tt.fields,s.data,tt.name+' #'+refOf(s),false),fname(tt.name)+'_'+refOf(s)+'.html');toast('ดาวน์โหลดเอกสารแล้ว (ไม่รวมรหัสผ่าน)',{type:'ok'})}
+download(sheetHTML(tt.fields,s.data,tt.name+' #'+refOf(s),false),fname(tt.name)+'_'+refOf(s)+'.html');toast('ดาวน์โหลดเอกสารแล้ว',{type:'ok'})}
 else if(k==='arch'){setArch([id],!s.archived_at);closeDrawer()}}}
 function vMine(v){var f=S.mine,me=S.me||'ผู้ดูแลระบบ';
 var list=DB.submissions.filter(function(s){return s.submitted_by_name===me&&(f.status==='all'||s.status===f.status)&&
@@ -2289,18 +2264,6 @@ openDrawer('บุคลากร',s.full_name,
 $('#drawerFoot').onclick=function(e){var b=e.target.closest('[data-t2]');if(!b)return;
 if(b.dataset.t2==='toggle'){setStaffActive([id],!s.is_active);closeDrawer()}
 else{if(navigator.clipboard)navigator.clipboard.writeText(s.full_name+TAB+s.position+TAB+s.department+TAB+s.email);toast('คัดลอกแล้ว',{type:'ok'})}}}
-function vPasswordPolicy(v){
-v.innerHTML=head('password','')+'<section class="card" style="max-width:760px;padding:22px"><h2 style="margin:0 0 8px">ตั้งเงื่อนไขรหัสผ่านสำหรับคำขอ HOSxP</h2>'+ 
-'<p style="color:var(--tx2);font-size:13px;margin-bottom:18px">ผู้ดูแลปรับจำนวนขั้นต่ำได้ ระบบจะตรวจซ้ำที่เซิร์ฟเวอร์ก่อนบันทึกทุกครั้ง</p>'+ 
-'<div class="fld" style="max-width:320px"><label for="pwMinLength">ความยาวขั้นต่ำ (8–64 ตัว)</label><input id="pwMinLength" type="number" min="8" max="64" step="1" value="'+PASSWORD_POLICY.minLength+'"></div>'+ 
-'<div class="fval"><span>ต้องมีตัวเลข</span><b>บังคับ</b></div><div class="fval"><span>ต้องมีอักขระพิเศษ เช่น ! @ # $</span><b>บังคับ</b></div>'+ 
-'<p class="note" style="margin:12px 0 18px">ค่าเริ่มต้น 8 ตัว · ไม่บังคับตัวพิมพ์เล็กหรือพิมพ์ใหญ่ · ผู้กรอกและ Admin สามารถดูรหัสผ่านได้ตามขั้นตอนของแต่ละหน้าจอ</p>'+ 
-'<button class="btn pri" id="pwPolicySave">บันทึกกฎรหัสผ่าน</button></section>';
-var input=$('#pwMinLength'),button=$('#pwPolicySave');
-rawApi('getPasswordPolicy',{},false).then(function(p){applyPasswordPolicy(p);if(input&&S.sec==='password')input.value=PASSWORD_POLICY.minLength}).catch(function(){});
-button.onclick=function(){var n=Number(input.value);if(!Number.isInteger(n)||n<8||n>64){toast('กำหนดได้ตั้งแต่ 8 ถึง 64 ตัว',{type:'warn'});input.focus();return}
-button.disabled=true;rawApi('updatePasswordPolicy',{policy:{minLength:n}},true).then(function(p){applyPasswordPolicy(p);invalidate('getPasswordPolicy');toast('บันทึกกฎรหัสผ่านแล้ว',{type:'ok'})})
-.catch(function(e){toast('บันทึกกฎรหัสผ่านไม่สำเร็จ: '+e.message,{type:'bad'})}).then(function(){button.disabled=false})}}
 function vBrand(v){var l=DB.logo;
 v.innerHTML=head('brand')+'<div class="bgrid"><div><div class="lst">'+(l?'<img src="'+esc(l)+'" alt="ตราสัญลักษณ์">':'<span class="lph">ด</span>')+'</div>'+
 '<div class="drop" id="drop" style="margin-top:12px"><div style="color:var(--p5);margin-bottom:8px">'+ic('image',26)+'</div>'+
@@ -2459,7 +2422,6 @@ applyPrefs();paintUser();paintBell();paintCounts();tickClock();setInterval(tickC
 var wantAdmin=location.hash==='#/admin';
 if(wantAdmin&&token)setShell('admin');
 else{setShell('public');if(wantAdmin&&!token)openLogin()}
-refreshPasswordPolicy();
 testConn(true).then(syncPublic).then(function(){if(!token)return;
 return restoreSession().then(function(ok){
 if(ok){if(S.shell==='admin')syncAdmin()}
