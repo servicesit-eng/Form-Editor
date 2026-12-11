@@ -2029,6 +2029,9 @@ var DR=null;
 var mmScale=function(){var c=$('#canvas');if(!c)return 1;var r=c.getBoundingClientRect();return r.width?PW/r.width:1};
 function groupedFields(f){if(!f||!f.field_group)return f?[f]:[];var g=f.field_group;return S.b.fields.filter(function(x){return x.field_group===g})}
 function groupMoveItems(f){return groupedFields(f).map(function(x){return{f:x,ox:x.pos_x,oy:x.pos_y}})}
+function moveItemsForSelection(ids){var b=S.b,picked=Object.create(null);
+(ids||[]).forEach(function(id){var f=b.fields.filter(function(x){return x.id===id})[0];groupedFields(f).forEach(function(x){picked[x.id]=true})});
+return b.fields.filter(function(f){return picked[f.id]}).map(function(f){return{f:f,ox:f.pos_x,oy:f.pos_y}})}
 function groupBounds(items){var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;(items||[]).forEach(function(it){var f=it.f||it,x=it.ox===undefined?f.pos_x:it.ox,y=it.oy===undefined?f.pos_y:it.oy;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x+f.width);maxY=Math.max(maxY,y+f.height)});return{minX:minX,minY:minY,maxX:maxX,maxY:maxY,width:maxX-minX,height:maxY-minY}}
 function clampGroupDelta(items,dx,dy){var loX=-Infinity,hiX=Infinity,loY=-Infinity,hiY=Infinity;
 (items||[]).forEach(function(it){var f=it.f||it,x=it.ox===undefined?f.pos_x:it.ox,y=it.oy===undefined?f.pos_y:it.oy;
@@ -2039,7 +2042,8 @@ f.pos_x=+(x+dx).toFixed(2);f.pos_y=+(y+dy).toFixed(2);var el=$('#canvas [data-fi
 function dragStart(e){if(e.button)return;var el=e.currentTarget;
 if(el.querySelector('.fc[contenteditable="true"]'))return;
 e.stopPropagation();var f=S.b.fields.filter(function(x){return x.id===el.dataset.fid})[0];if(!f)return;
-var items=groupMoveItems(f);selectFields(items.map(function(it){return it.f.id}),f.id);
+var selected=selectedFieldIds(),keepMulti=selected.length>1&&selected.indexOf(f.id)>=0;
+var items=keepMulti?moveItemsForSelection(selected):groupMoveItems(f);selectFields(items.map(function(it){return it.f.id}),f.id);
 DR={m:'move',f:f,el:el,items:items,x:e.clientX,y:e.clientY,s:mmScale(),moved:false};
 try{el.setPointerCapture(e.pointerId)}catch(x){}
 el.addEventListener('pointermove',dragMove);el.addEventListener('pointerup',dragEnd);el.addEventListener('pointercancel',dragEnd)}
