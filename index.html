@@ -428,6 +428,38 @@ body.boot *,body.boot *:before,body.boot *:after{animation-duration:0ms!importan
 .main{padding:0 14px 60px}.crumbs{margin:0 -14px 12px;padding:8px 14px}
 .shead{margin:0 -14px 14px;padding:12px 14px;top:36px}.pub{padding:18px 14px 34px}
 .stit h1{font-size:21px}.sgrid,.hg{grid-template-columns:1fr}.kv{grid-template-columns:100px 1fr}}
+@media(max-width:640px){
+:root{--top:60px}
+.topbar{gap:6px;padding:0 10px}
+.brand{gap:7px;max-width:calc(100vw - 190px)}
+.btx{min-width:0;max-width:calc(100vw - 251px)}
+.btx b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.tac{min-width:0;gap:4px}
+.conn{position:relative;justify-content:center;min-width:40px;min-height:44px;padding:0}
+.conn span{position:absolute!important;display:block!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
+.conn.bad{width:auto;padding-inline:8px}
+.conn.bad span{position:static!important;width:auto;height:auto;padding:0 2px;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:nowrap}
+.pac,.aac{gap:4px}
+.tbn{height:44px;min-height:44px;padding-inline:9px;font-size:12px}
+.ib{width:44px;height:44px}
+.uchip{min-height:40px;padding-right:8px}
+.uchip .av{width:32px;height:32px}
+html[data-shell=admin]{--top:100px}
+html[data-shell=admin] .topbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-rows:44px 44px;align-content:center;gap:0 6px;padding:6px 10px}
+html[data-shell=admin] #railToggle{grid-column:1;grid-row:1;width:44px;height:44px}
+html[data-shell=admin] .brand{grid-column:2;grid-row:1;max-width:none}
+html[data-shell=admin] #omniBtn{grid-column:3;grid-row:1;width:44px;height:44px;min-width:44px}
+html[data-shell=admin] .tac{grid-column:1/4;grid-row:2;width:100%;min-width:0;overflow:hidden;margin:0;justify-content:flex-start}
+html[data-shell=admin] .aac{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+html[data-shell=admin] .aac::-webkit-scrollbar{display:none}
+html[data-shell=admin] .aac>*{flex:none}
+}
+@media(max-width:360px){
+.topbar{gap:4px;padding-inline:8px}
+.brand{max-width:calc(100vw - 188px)}
+.btx{max-width:calc(100vw - 244px)}
+.tbn{padding-inline:7px;font-size:11px}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}.psec{opacity:1;transform:none}}
 @media print{@page{size:210mm 297mm;margin:0}
 body{overflow:visible;background:#fff}
@@ -550,8 +582,8 @@ html,body{margin:0;padding:0;font-family:'Noto Sans Thai','Sarabun',sans-serif;c
 <div class="stbox"><div class="fld" style="margin:0"><label for="stCid">เลขบัตรประชาชน</label><input id="stCid" inputmode="numeric" maxlength="13" placeholder="1234567890123"></div><button class="btn pri" id="stSearch">🔍 ค้นหาคำขอ</button></div>
 <div id="stList" class="grid"></div>
 </section>
-</main>
 <footer class="pfoot" id="pubFooter"><span>โรงพยาบาลดอนตูม อำเภอดอนตูม จังหวัดนครปฐม</span><span>·</span><span>ระบบแบบฟอร์มอิเล็กทรอนิกส์</span><span>·</span><span>งานเทคโนโลยีสารสนเทศ</span></footer>
+</main>
 <div class="shell" id="adminShell">
 <nav class="rail" id="rail">
 <div class="rgrp"><span class="rlb">แบบฟอร์ม</span>
@@ -1666,11 +1698,13 @@ function renderControls(){var b=S.b,f=b.fields.filter(function(x){return x.id===
 if(!hd||!body)return;
 hd.innerHTML=f?'<span class="tg2">'+ic(FTI[f.field_type],13)+'</span><span class="nm"><b>'+esc(f.label||FTL[f.field_type])+'</b><small>'+esc(f.name)+' · '+FTL[f.field_type]+'</small></span>':
 '<span class="tg2">'+ic('sliders',13)+'</span><span class="nm"><b>แผงควบคุมสด</b><small>ปรับแล้วเห็นผลทันที</small></span>';
-var active=document.activeElement;
-var keep=(active&&body.contains(active))?{p:active.dataset?active.dataset.p:null,id:active.id}:null;
+var active=document.activeElement,keep=null;
+if(active&&body.contains(active)){keep={p:active.dataset?active.dataset.p:null,id:active.id,start:null,end:null,direction:null};
+try{if(typeof active.selectionStart==='number'){keep.start=active.selectionStart;keep.end=active.selectionEnd;keep.direction=active.selectionDirection}}catch(e){}}
 body.innerHTML=ctlViewHTML()+ctlFieldHTML(f);
 body.oninput=onCtl;body.onchange=onCtl;
-if(keep){var el=keep.id?$('#'+keep.id):body.querySelector('[data-p="'+keep.p+'"]');if(el)el.focus()}
+if(keep){var el=keep.id?$('#'+keep.id):body.querySelector('[data-p="'+keep.p+'"]');if(el){try{el.focus({preventScroll:true})}catch(e){el.focus()}
+if(keep.start!==null&&typeof el.setSelectionRange==='function')try{el.setSelectionRange(keep.start,keep.end,keep.direction||'none')}catch(e){}}}
 bindView();updateUndoUI()}
 function bindView(){var b=S.b;
 var z=$('#cZoom');if(z)z.oninput=function(e){b.zoom=clamp(+e.target.value/100,.25,2);zoomSheet($('#canvas'),b.zoom);$('#zVal').textContent=Math.round(b.zoom*100)+'%'};
@@ -1898,7 +1932,7 @@ $$('[data-b="redo"]').forEach(function(r){r.disabled=!S.b.redo.length})}
 function markDirty(){S.b.dirty=true;if(S.b.saving)S.b.saveQueued=true;LAYOUT.sig='';var s=$('#saveState');
 if(s){s.className='ss dirty';s.innerHTML=ic('clock',13)+'ยังไม่บันทึก (เก็บเป็นร่างอัตโนมัติ)'}
 saveDraft();autoSave()}
-var autoSave=debounce(function(){if(!S.b.dirty||!S.b.id)return;if(S.b.saving){S.b.saveQueued=true;return}saveBuilder(true)},900);
+var autoSave=debounce(function(){if(!S.b.dirty||!S.b.id)return;if(S.b.saving){S.b.saveQueued=true;return}saveBuilder(true)},10000);
 function mappedFieldId(res,key,index){var map=res&&res.idMap,value=null;
 if(typeof map==='string'){try{map=JSON.parse(map)}catch(e){map=null}}
 if(Array.isArray(map)){var hit=map.filter(function(x){return x&&typeof x==='object'&&String(x.tempId||x.clientId||x.client_id||x.localId||'')===String(key)})[0];value=hit!==undefined?hit:map[index]}
