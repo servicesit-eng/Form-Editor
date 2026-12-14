@@ -1160,6 +1160,7 @@ function initFillData(){var d={};S.fill.fields.forEach(function(f){if(INP.indexO
 S.fill.data=d;S.fill.errors={}}
 var fillBusy=false;
 function openFill(rawId){var id=fixUuid(rawId)||String(rawId||'');
+if(S.pubView==='fill'&&S.fill&&S.fill.tpl!==id&&hasPublicFormEdits()&&!confirm('ยังมีข้อมูลในแบบฟอร์มที่ยังไม่ได้ส่ง ต้องการเปิดฟอร์มอื่นหรือไม่?'))return;
 if(!id||(!isUuid(id)&&!isLocal(id))){toast('ลิงก์ฟอร์มไม่ถูกต้อง',{type:'warn'});pubGo('forms');return}
 if(fillBusy)return;fillBusy=true;
 if(S.shell!=='public')setShell('public');
@@ -1169,8 +1170,8 @@ ensureFields(id,isUuid(id),true).then(function(t){
 if(!t){toast('ไม่พบแบบฟอร์มนี้',{type:'warn'});pubGo('forms');return}
 var fields=uniqueFields(t.fields||[]);
 if(!fields.some(function(f){return INP.indexOf(f.field_type)>=0})){toast('ฟอร์มนี้ยังไม่มีช่องให้กรอก',{type:'warn'});pubGo('forms');return}
-S.fill={tpl:t.id,fields:fields,data:{},mode:'simple',zoom:0,errors:{}};
-initFillData();$('#fillTitle').textContent=t.name;$('#fillDesc').textContent=t.description||'';
+S.fill={tpl:t.id,fields:fields,data:{},mode:'simple',zoom:0,errors:{},idempotencyKey:null,submitPending:false,submitUncertain:false};
+initFillData();setFillInputLocked(false);$('#fillTitle').textContent=t.name;$('#fillDesc').textContent=t.description||'';
 $('#fillName').value='';$('#fillCid').value='';
 showPub('fill');history.replaceState(null,'','#/fill/'+t.id);setFillMode(S.fill.mode);
 requestAnimationFrame(function(){if(S.fill.mode==='paper'){S.fill.zoom=fitSheet($('#fillWrap'));applyFillZoom()}})})
@@ -1244,7 +1245,14 @@ openDrawer('ตัวอย่างฟอร์ม',t.name,'<div class="ma4" id
 miniA4('#pvA4',fields,{});
 $('#drawerFoot').onclick=function(e){if(e.target.closest('[data-pv]')){closeDrawer();openFill(id)}}})
 .catch(function(e){toast('โหลดตัวอย่างไม่สำเร็จ: '+e.message,{type:'bad',ms:7000})})}
-function submitFill(){var name=$('#fillName').value.trim(),cid=$('#fillCid').value.trim();
+function requestUuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
+function hasPublicFormEdits(){if(S.shell!=='public'||S.pubView!=='fill'||!S.fill)return false;
+if(($('#fillName')&&$('#fillName').value.trim())||($('#fillCid')&&$('#fillCid').value.trim()))return true;
+return Object.keys(S.fill.data||{}).some(function(k){return String(S.fill.data[k]||'').trim()!==''})}
+function setFillInputLocked(locked){['#fillName','#fillCid','#fillSimple input','#fillSimple textarea','#fillSimple select','#fillCanvas input','#fillCanvas textarea','#fillCanvas select'].forEach(function(sel){$$(sel).forEach(function(el){el.disabled=!!locked})});
+var clear=$('#fillClear');if(clear)clear.disabled=!!locked}
+function submitFill(){if(S.fill.submitPending){toast('กำลังส่งคำขอ กรุณารอสักครู่',{type:'info'});return}
+var name=$('#fillName').value.trim(),cid=$('#fillCid').value.trim();
 if(!name){toast('กรุณากรอกชื่อ-นามสกุลผู้ยื่น',{type:'warn'});$('#fillName').focus();return}
 if(!/^[0-9]{13}$/.test(cid)){toast('เลขบัตรประชาชนต้องเป็นตัวเลข 13 หลัก',{type:'warn'});$('#fillCid').focus();return}
 if(S.fill.mode==='paper')Object.assign(S.fill.data,collectFill($('#fillCanvas'),S.fill.fields));
@@ -1252,19 +1260,21 @@ var e=validateFill();
 if(Object.keys(e).length){markErrors();focusErr();toast(e[Object.keys(e)[0]],{type:'warn'});return}
 if(!isUuid(S.fill.tpl)){toast('ฟอร์มร่างยังส่งจริงไม่ได้ — ให้ผู้ดูแลบันทึกและเผยแพร่ก่อน',{type:'warn'});return}
 var t=tpl(S.fill.tpl),data=Object.assign({},S.fill.data),btn=$('#fillSend'),oldText=btn.textContent;
-btn.disabled=true;btn.textContent='กำลังส่งคำขอ…';
-rawApi('submitFormAnonymous',{templateId:S.fill.tpl,formData:data,citizenId:cid,fullName:name},false,{timeout:30000})
+var idempotencyKey=S.fill.idempotencyKey||requestUuid();S.fill.idempotencyKey=idempotencyKey;S.fill.submitPending=true;S.fill.submitUncertain=false;
+btn.disabled=true;btn.textContent='กำลังส่งคำขอ…';setFillInputLocked(true);
+rawApi('submitFormAnonymous',{templateId:S.fill.tpl,formData:data,citizenId:cid,fullName:name,idempotencyKey:idempotencyKey},false,{timeout:30000})
 .then(function(res){if(!res||!isUuid(res.id))throw new Error('เซิร์ฟเวอร์ไม่ยืนยันรหัสคำขอ');
 var id=String(res.id).toLowerCase(),rid=res.referenceId||id.slice(0,8).toUpperCase(),submittedAt=res.submittedAt||new Date().toISOString();
 S.lastSub={id:id,referenceId:rid,cid:cid,templateName:t?t.name:'',fields:S.fill.fields,data:data};
 DB.submissions.unshift({id:id,_cid:cid,template_id:S.fill.tpl,template_name:t?t.name:'',submitted_by_name:name,
 department:data.department||'',status:'SUBMITTED',created_at:submittedAt,archived_at:null,referenceId:rid,data:data});
 persist();paintCounts();$('#okName').textContent=(t?t.name:'')+' · ส่งเมื่อ '+fdate(submittedAt);
-$('#okRef').textContent=rid;showPub('ok');history.replaceState(null,'','#/');
+$('#okRef').textContent=rid;S.fill.idempotencyKey=null;showPub('ok');history.replaceState(null,'','#/');
 logAct('คำขอใหม่ #'+rid+' — '+(t?t.name:''),'info');invalidate();toast('บันทึกคำขอเรียบร้อยแล้ว',{type:'ok'})})
-.catch(function(er){setConn('bad',er.message);var uncertain=/หมดเวลา|Failed to fetch|NetworkError/i.test(String(er&&er.message||''));
-toast(uncertain?'ยังไม่ได้รับผลยืนยันจากเซิร์ฟเวอร์ กรุณาตรวจสอบสถานะคำขอก่อนส่งซ้ำ':'ส่งคำขอไม่สำเร็จ: '+er.message+' — ข้อมูลยังอยู่ในฟอร์ม กรุณาลองใหม่',{type:'bad',ms:8000});paintConn()})
-.then(function(){btn.disabled=false;btn.textContent=oldText})}
+.catch(function(er){setConn('bad',er.message);var uncertain=/หมดเวลา|หมดเวลารอ|Failed to fetch|NetworkError|AbortError/i.test(String(er&&er.message||''));
+if(uncertain)S.fill.submitUncertain=true;else{S.fill.idempotencyKey=null;S.fill.submitUncertain=false;setFillInputLocked(false)}
+toast(uncertain?'ยังไม่ได้รับผลยืนยัน ข้อมูลถูกล็อกชั่วคราว — กดส่งซ้ำโดยไม่แก้ข้อมูลเพื่อให้ระบบตรวจคำขอซ้ำ หรือออกไปตรวจสอบสถานะก่อน':'ส่งคำขอไม่สำเร็จ: '+er.message+' — ข้อมูลยังอยู่ในฟอร์ม กรุณาลองใหม่',{type:'bad',ms:9000});paintConn()})
+.then(function(){S.fill.submitPending=false;btn.disabled=false;btn.textContent=oldText;if(!S.fill.submitUncertain)setFillInputLocked(false)})}
 function lookupStatus(cid){if(!/^[0-9]{13}$/.test(cid)){toast('กรุณากรอกเลขบัตรประชาชน 13 หลัก',{type:'warn'});return}
 var box=$('#stList');
 var paint=function(rows){box.innerHTML=rows.length?rows.map(function(s,i){
@@ -1297,7 +1307,8 @@ if(h.indexOf('#/fill/')===0){openFill(h.slice(6));return}
 if(h.indexOf('#/forms')===0){showPub('forms');renderForms();return}
 if(h.indexOf('#/status')===0){showPub('status');return}
 showPub('home');renderHome()}
-function pubGo(v){showPub(v);history.replaceState(null,'','#/'+(v==='home'?'':v));
+function pubGo(v){if(v!=='fill'&&hasPublicFormEdits()&&!confirm('ยังมีข้อมูลในแบบฟอร์มที่ยังไม่ได้ส่ง ต้องการออกจากหน้านี้หรือไม่?'))return;
+showPub(v);history.replaceState(null,'','#/'+(v==='home'?'':v));
 if(v==='home')renderHome();if(v==='forms')renderForms()}
 $('#pubNav').onclick=function(e){var b=e.target.closest('[data-pnav]');if(b)pubGo(b.dataset.pnav)};
 $('#pubMain').onclick=function(e){var nav=e.target.closest('[data-pnav]');if(nav){pubGo(nav.dataset.pnav);return}
@@ -1310,7 +1321,8 @@ if(a&&S.pubView==='home'&&y<600)a.style.transform='translateY('+(y*.14)+'px)'},{
 $('#pfSearch').oninput=debounce(function(e){S.pubQ=e.target.value;renderForms()},24);
 $('#pfReload').onclick=function(){invalidate('getPublicFormTemplates');testConn().then(syncPublic)};
 $('#fillBack').onclick=function(){pubGo('forms')};
-$('#fillClear').onclick=function(){if(!confirm('ล้างข้อมูลที่กรอกไว้ทั้งหมด?'))return;initFillData();setFillMode(S.fill.mode)};
+$('#fillClear').onclick=function(){if(!confirm('ล้างข้อมูลที่กรอกไว้ทั้งหมด?'))return;S.fill.idempotencyKey=null;S.fill.submitUncertain=false;setFillInputLocked(false);initFillData();setFillMode(S.fill.mode)};
+['#fillName','#fillCid'].forEach(function(sel){$(sel).addEventListener('input',function(){if(S.fill)S.fill.idempotencyKey=null})});
 $('#fillSend').onclick=submitFill;
 $('#fillToolbar').addEventListener('click',function(e){var m=e.target.closest('[data-fm]'),z=e.target.closest('[data-fz]');
 if(m){setFillMode(m.dataset.fm);return}
@@ -1320,9 +1332,9 @@ if(w&&w.dataset.ft){var n=w.dataset.fn;
 if(w.dataset.ft==='checkbox_agree'){S.fill.data[n]=t.checked?'ยอมรับ':'';w.classList.toggle('on',t.checked)}
 else{S.fill.data[n]=$$('input:checked',w).map(function(i){return i.value}).join(', ');
 $$('.fopt',w).forEach(function(l){l.classList.toggle('on',$('input',l).checked)})}
-clearErr(n);updateProgress();syncPaper(n);return}
+S.fill.idempotencyKey=null;clearErr(n);updateProgress();syncPaper(n);return}
 var nn=t.dataset&&t.dataset.fn;if(!nn)return;
-S.fill.data[nn]=t.dataset.dateDisplay||t.dataset.datePicker?dateControlValue(t,e):t.value;clearErr(nn);updateProgress();syncPaper(nn)}
+S.fill.data[nn]=t.dataset.dateDisplay||t.dataset.datePicker?dateControlValue(t,e):t.value;S.fill.idempotencyKey=null;clearErr(nn);updateProgress();syncPaper(nn)}
 $('#fillSimple').addEventListener('input',simpleInput);
 $('#fillSimple').addEventListener('change',simpleInput);
 function paperInput(e){var t=e.target,n=t.dataset&&t.dataset.fname;if(!n)return;
@@ -1331,7 +1343,7 @@ if(f.field_type==='radio'||f.field_type==='checkbox'){var box=$('#fillCanvas').q
 S.fill.data[n]=$$('input:checked',box).map(function(i){return i.value}).join(', ')}
 else if(f.field_type==='checkbox_agree')S.fill.data[n]=t.checked?'ยอมรับ':'';
 else if(f.field_type==='date')S.fill.data[n]=dateControlValue(t,e);
-else S.fill.data[n]=t.value;
+else S.fill.data[n]=t.value;S.fill.idempotencyKey=null;
 clearErr(n);updateProgress()}
 $('#fillCanvas').addEventListener('input',paperInput);
 $('#fillCanvas').addEventListener('change',paperInput);
@@ -2208,8 +2220,13 @@ return runSubmissionAction(ids,function(s){return{action:'updateSubmissionStatus
 function setArch(ids,on){var before=ids.map(function(id){var s=sub(id);return s?{id:id,archived:!!s.archived_at}:null}).filter(Boolean),label=on?'เก็บเข้าคลังถาวร':'คืนจากคลัง';
 return runSubmissionAction(ids,function(s){return{action:on?'archiveSubmission':'unarchiveSubmission',payload:{id:s.id}}},function(s){s.archived_at=on?new Date().toISOString():null},label,'info',function(done){before.filter(function(b){return done.indexOf(b.id)>=0}).forEach(function(b){setArch([b.id],b.archived)})})}
 function printSub(id){var s=sub(id);if(!s)return;
-ensureFields(s.template_id).then(function(t){if(!t||!(t.fields||[]).length){toast('ไม่พบฟิลด์ต้นฉบับ',{type:'warn'});return}
-printSheet(t.fields,s.data,t.name+' · #'+refOf(s))})}
+rawApi('recordSubmissionAuditEvent',{id:id,eventType:'PRINTED'},true).then(function(){return ensureFields(s.template_id)}).then(function(t){if(!t||!(t.fields||[]).length){toast('ไม่พบฟิลด์ต้นฉบับ',{type:'warn'});return}
+printSheet(t.fields,s.data,t.name+' · #'+refOf(s))}).catch(function(e){toast('บันทึกประวัติการพิมพ์ไม่สำเร็จ: '+e.message,{type:'bad'})})}
+function auditEventLabel(row){var d=row.details||{},map={SUBMISSION_CREATED:'รับคำขอเข้าระบบ',STATUS_CHANGED:'เปลี่ยนสถานะ '+(ST[d.from]||d.from||'')+' → '+(ST[d.to]||d.to||''),ARCHIVED:'เก็บเข้าคลังถาวร',UNARCHIVED:'คืนจากคลังถาวร',PRINTED:'พิมพ์เอกสาร',CREDENTIALS_VIEWED:'เปิดดูข้อมูลรหัสผ่าน'};
+return map[row.event_type]||row.event_type}
+function loadSubmissionAudit(id,fallback){rawApi('getSubmissionAuditHistory',{id:id},true).then(function(rows){var host=$('#auditHistory');if(!host||$('#drawer').hidden)return;
+rows=Array.isArray(rows)?rows:[];host.innerHTML=rows.length?rows.map(function(r){return '<div class="fval"><span>'+fdate(r.created_at)+'</span><b>'+esc(auditEventLabel(r))+' · '+esc(r.actor_role==='ADMIN'?'ผู้ดูแล '+String(r.actor_user_id||'').slice(0,8):'ผู้ใช้')+'</b></div>'}).join(''):(fallback||'<p class="note">ยังไม่มีประวัติ</p>')})
+.catch(function(e){var host=$('#auditHistory');if(host&&!$('#drawer').hidden)host.innerHTML=fallback||'<p class="note">โหลดประวัติไม่สำเร็จ: '+esc(e.message)+'</p>'})}
 function subDrawer(id){var s=sub(id);if(!s)return;var t=tpl(s.template_id),busy=pendingSubmissionActions.has(id);
 var tl=[{c:'',t:'ยื่นคำขอเข้าระบบ',at:s.created_at}];
 if(s.reviewed_at)tl.push({c:s.status==='APPROVED'?'ok':'bad',t:(s.status==='APPROVED'?'อนุมัติโดย ':'ไม่อนุมัติโดย ')+(s.reviewed_by||'ผู้ดูแล'),at:s.reviewed_at});
@@ -2221,17 +2238,19 @@ openDrawer('คำขอ #'+refOf(s),s.template_name,
 '<dl class="kv"><dt>ผู้ยื่น</dt><dd>'+esc(s.submitted_by_name)+'</dd><dt>หน่วยงาน</dt><dd>'+esc(s.department||'—')+'</dd>'+
 '<dt>สถานะ</dt><dd><span class="pill '+(s.archived_at?'arch':s.status)+'">'+(s.archived_at?'คลังถาวร':(ST[s.status]||s.status))+'</span></dd>'+
 '<dt>อ้างอิง</dt><dd><span class="ref" data-copy="'+esc(refOf(s))+'">#'+esc(refOf(s))+'</span></dd><dt>ส่งเมื่อ</dt><dd>'+fdate(s.created_at)+'</dd></dl>'+
-'<div class="dsec">ลำดับเหตุการณ์</div>'+tl.map(function(x){return '<div class="fval"><span>'+fdate(x.at)+'</span><b>'+esc(x.t)+'</b></div>'}).join('')+
+'<div class="dsec">ประวัติการดำเนินการ</div><div id="auditHistory">'+tl.map(function(x){return '<div class="fval"><span>'+fdate(x.at)+'</span><b>'+esc(x.t)+'</b></div>'}).join('')+'</div>'+
 '<div class="dsec">ข้อมูลที่กรอก</div>'+(vals||'<p class="note">ไม่มีข้อมูล</p>')+
 '<div class="dsec">เอกสาร A4</div><div class="ma4" id="dA4"><div class="sc"></div></div>',
 (s.status==='SUBMITTED'&&!s.archived_at?'<button class="btn ok" data-s="ok"'+(busy?' disabled':'')+'>'+ic('check')+'อนุมัติ</button><button class="btn bad" data-s="no"'+(busy?' disabled':'')+'>'+ic('x')+'ไม่อนุมัติ</button>':'')+
-'<button class="btn pri" data-s="print">'+ic('print')+'พิมพ์</button><button class="btn" data-s="dl">'+ic('dl')+'ดาวน์โหลด</button>'+
+'<button class="btn" data-s="history">ประวัติ</button><button class="btn pri" data-s="print">'+ic('print')+'พิมพ์</button><button class="btn" data-s="dl">'+ic('dl')+'ดาวน์โหลด</button>'+
 '<button class="btn arch" data-s="arch"'+(busy?' disabled':'')+'>'+ic(s.archived_at?'undo':'arch')+(s.archived_at?'คืนคลัง':'เก็บถาวร')+'</button>');
 ensureFields(s.template_id).then(function(tt){if(tt)miniA4('#dA4',tt.fields||[],s.data)});
+loadSubmissionAudit(id,'<p class="note">ยังไม่มีประวัติจากระบบก่อนเปิดใช้ audit log</p>');
 $('#drawerBody').onclick=function(e){var c=e.target.closest('[data-copy]');
 if(c){if(navigator.clipboard)navigator.clipboard.writeText(c.dataset.copy);toast('คัดลอกแล้ว',{type:'ok'})}};
 $('#drawerFoot').onclick=function(e){var b=e.target.closest('[data-s]');if(!b)return;var k=b.dataset.s;
 if(k==='ok'||k==='no'){setStatus([id],k==='ok'?'APPROVED':'REJECTED');closeDrawer()}
+else if(k==='history')loadSubmissionAudit(id);
 else if(k==='print')printSub(id);
 else if(k==='dl'){var tt=tpl(s.template_id);if(!tt||!(tt.fields||[]).length){toast('ไม่มีฟิลด์',{type:'warn'});return}
 download(sheetHTML(tt.fields,s.data,tt.name+' #'+refOf(s),false),fname(tt.name)+'_'+refOf(s)+'.html');toast('ดาวน์โหลดเอกสารแล้ว',{type:'ok'})}
@@ -2496,7 +2515,7 @@ if(dir){e.preventDefault();var f=S.b.fields.filter(function(x){return x.id===S.b
 pushUndo();var st=e.shiftKey?5:S.b.step,items=groupMoveItems(f),d=clampGroupDelta(items,dir[0]*st,dir[1]*st);
 applyGroupDelta(items,d.dx,d.dy);syncGeom(f);markDirty();decorate();paintBadges()}});
 window.addEventListener('pagehide',function(){if(S.b.dirty)writeDraftNow();persist.flush()});
-window.addEventListener('beforeunload',function(e){if(S.b.dirty||QUEUE.length){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',function(e){if(S.b.dirty||QUEUE.length||hasPublicFormEdits()){e.preventDefault();e.returnValue=''}});
 window.addEventListener('resize',debounce(function(){
 if(S.shell==='admin'&&S.sec==='builder'&&S.b.id&&$('#canvas')){S.b.zoom=fitSheet($('#cwrap'));zoomSheet($('#canvas'),S.b.zoom);renderControls()}
 if(S.shell==='public'&&S.pubView==='fill'&&S.fill.mode==='paper'){S.fill.zoom=fitSheet($('#fillWrap'));applyFillZoom()}
@@ -2504,6 +2523,7 @@ $$('.thumb').forEach(function(n){var c=$('.thumbc',n);if(c&&c.dataset.done)c.sty
 $$('.ma4').forEach(function(w){var c=w.querySelector('.sc');if(c&&c.dataset.sheetH){var z=w.clientWidth/SPX;
 w.style.height=(parseFloat(c.dataset.sheetH)*MM*z)+'px';c.style.transform='scale('+z+')'}})},200));
 window.addEventListener('hashchange',function(){
+if(hasPublicFormEdits()&&location.hash!=='#/fill/'+S.fill.tpl&&!confirm('ยังมีข้อมูลในแบบฟอร์มที่ยังไม่ได้ส่ง ต้องการออกจากหน้านี้หรือไม่?')){history.replaceState(null,'','#/fill/'+S.fill.tpl);return}
 if(location.hash==='#/admin'){if(token)setShell('admin');else{setShell('public');openLogin()}return}
 if(S.shell==='public')routePublic()});
 document.addEventListener('click',function(e){
