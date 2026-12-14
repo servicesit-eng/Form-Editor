@@ -400,6 +400,7 @@ td.num{font-family:var(--mo);font-size:12px}td.acts{text-align:right;white-space
 .ferr{font-size:12px;color:var(--bdT);background:var(--bd);border-radius:var(--r1);padding:6px 10px;margin-top:8px;font-weight:600}
 .fin{width:100%;padding:11px 13px;border-radius:var(--r2);border:1px solid var(--ln2);background:var(--sf2);font-size:15px;font-family:inherit;outline:0}
 .fin:focus{border-color:var(--p4);box-shadow:0 0 0 3px rgba(14,124,134,.16);background:var(--sf)}
+.date-entry{position:relative;width:100%;min-width:0}.date-entry-display{padding-right:42px!important}.date-entry-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:1;pointer-events:none;color:var(--tx3);display:grid;place-items:center}.date-picker-native{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:34px;padding:0;opacity:0;z-index:2;cursor:pointer}.date-entry:focus-within{outline:2px solid var(--p4);outline-offset:2px;border-radius:var(--r2)}
 textarea.fin{min-height:110px;resize:vertical}
 .fopts{display:flex;flex-direction:column;gap:8px}
 .fopt{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:var(--r2);border:1px solid var(--ln2);background:var(--sf2);cursor:pointer;font-size:14.5px}
@@ -474,6 +475,7 @@ body{overflow:visible;background:#fff}
 .sheet .cf[data-grow="1"]{overflow:visible}
 .sheet .fc{width:100%;height:100%;min-width:0;min-height:0;white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box}
 .sheet .fc.cy{display:grid;align-items:center}
+.sheet .date-entry-paper{height:100%}.sheet .date-entry-paper .date-entry-display{height:100%;padding-right:22px!important}.sheet .date-entry-paper .date-entry-icon{right:3px}.sheet .date-entry-paper .date-picker-native{right:0;top:0;transform:none;width:22px;height:100%}.sheet .date-entry-paper:focus-within{outline-offset:0}
 .sheet .ph{color:#9AA5AB;font-style:italic}
 .sheet .fci{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;margin:0;border:0;background:transparent;font:inherit;line-height:inherit;color:inherit;text-align:inherit;padding:0;outline:0;appearance:none;box-sizing:border-box}
 .sheet select.fci{appearance:auto;cursor:pointer}
@@ -953,6 +955,12 @@ s.fontWeight=f.font_weight==='bold'?'bold':'normal';s.color=f.text_color||'#1111
 s.background=f.bg_color||'transparent';s.textAlign=f.text_align||'left';
 s.border=(f.border_style&&f.border_style!=='none'&&f.field_type!=='divider'&&f.field_type!=='logo')?'1px '+f.border_style+' '+(f.border_color||'#333333'):'none';
 el.appendChild(content(f,mode,data||{},pfx||''));return el}
+function validDateParts(y,m,d){if(y<1||m<1||m>12||d<1||d>31)return false;var x=new Date(0);x.setUTCHours(0,0,0,0);x.setUTCFullYear(y,m-1,d);return x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===d}
+function dateIsoToDisplay(value){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));if(!m||!validDateParts(+m[1],+m[2],+m[3]))return String(value||'');return m[3]+'/'+m[2]+'/'+m[1]}
+function dateDisplayToIso(value){var raw=String(value||'').trim(),iso=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);if(iso&&validDateParts(+iso[1],+iso[2],+iso[3]))return raw;var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);if(!m)return '';var d=+m[1],mo=+m[2],y=+m[3];if(!validDateParts(y,mo,d))return '';return String(y).padStart(4,'0')+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+function normalizeDateTyping(input){var raw=input.value,pos=input.selectionStart==null?raw.length:input.selectionStart;if(/^\d{4}-\d{2}-\d{2}$/.test(raw)&&dateIsoToDisplay(raw)!==raw){input.value=dateIsoToDisplay(raw);if(input.setSelectionRange)input.setSelectionRange(input.value.length,input.value.length);return}var digits=raw.replace(/\D/g,'').slice(0,8),before=raw.slice(0,pos).replace(/\D/g,'').length,out=digits.slice(0,2);if(digits.length>2)out+='/'+digits.slice(2,4);if(digits.length>4)out+='/'+digits.slice(4,8);if(out!==raw){input.value=out;if(input.setSelectionRange){var i=0,n=0;while(i<out.length&&n<before){if(/[0-9]/.test(out.charAt(i)))n++;i++}if(out.charAt(i)==='/')i++;input.setSelectionRange(i,i)}}}
+function dateControlValue(input,event){var box=input.closest('.date-entry'),display=box&&$('.date-entry-display',box),picker=box&&$('.date-picker-native',box);if(input.dataset.datePicker){var selected=input.value||'';if(display)display.value=dateIsoToDisplay(selected);return selected}normalizeDateTyping(input);var iso=dateDisplayToIso(input.value);if(picker)picker.value=iso;if(iso&&event&&event.type==='change')input.value=dateIsoToDisplay(iso);return iso||input.value.trim()}
+function dateEntryMarkup(name,value,scope,label){var source=String(value||''),iso=dateIsoToDisplay(source)!==source?source:dateDisplayToIso(source),shown=iso?dateIsoToDisplay(iso):source,attr=scope==='paper'?'data-fname':'data-fn',inputClass=scope==='paper'?'fci':'fin';return '<div class="date-entry'+(scope==='paper'?' date-entry-paper':'')+'"><input class="'+inputClass+' date-entry-display" type="text" '+attr+'="'+esc(name)+'" data-date-display="1" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" aria-label="'+esc(label||'วันที่')+' (วัน/เดือน/ปี ค.ศ.)" title="รูปแบบวัน/เดือน/ปี ค.ศ. (DD/MM/YYYY)" value="'+esc(shown)+'"><span class="date-entry-icon" aria-hidden="true">'+ic('date',14)+'</span><input class="date-picker-native" type="date" lang="en-GB" '+attr+'="'+esc(name)+'" data-date-picker="1" value="'+esc(iso||'')+'" aria-label="เปิดปฏิทินสำหรับ '+esc(label||'วันที่')+'"></div>'}
 function content(f,mode,data,pfx){var fc=mk('div','fc'),t=f.field_type;
 var val=String(data[f.name]==null?'':data[f.name]);
 if(t==='logo'){fc.classList.add('cy');
@@ -964,7 +972,7 @@ if(t==='text_input'||t==='date'||t==='select'){fc.classList.add('cy');
 if(mode==='fill'){var c;
 if(t==='select'){c=document.createElement('select');c.appendChild(new Option('-- เลือก --',''));
 (f.options.length?f.options:['ตัวเลือก 1','ตัวเลือก 2']).forEach(function(o){c.appendChild(new Option(o,o))});c.value=val}
-else{c=document.createElement('input');c.type=t==='date'?'date':'text';c.placeholder=t==='date'?'':(f.label||'');c.value=val||f.value||'';if(t==='text_input'&&textValidationActive(f)){c.required=true;c.title=textValidationHint(f)}}
+else if(t==='date'){fc.innerHTML=dateEntryMarkup(f.name,val||f.value||'','paper',f.label||f.name);return fc}else{c=document.createElement('input');c.type='text';c.placeholder=f.label||'';c.value=val||f.value||'';if(t==='text_input'&&textValidationActive(f)){c.required=true;c.title=textValidationHint(f)}}
 c.className='fci';c.dataset.fname=f.name;c.setAttribute('aria-label',f.label||f.name);fc.appendChild(c)}
 else if(mode==='print')fc.textContent=(t==='date'&&val)?new Date(val).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):val;
 else fc.appendChild(mk('span','ph',t==='date'?'__/__/____':t==='select'?'▼ '+(f.options[0]||f.label||'เลือก'):(f.value||f.label||'ช่องกรอก')));
@@ -1038,6 +1046,7 @@ function collectFill(c,fields){var data={};
 var el=c.querySelector('[data-fid="'+cssEsc(f.id)+'"]');if(!el)return;var v='';
 if(f.field_type==='radio'||f.field_type==='checkbox')v=$$('input:checked',el).map(function(i){return i.value}).join(', ');
 else if(f.field_type==='checkbox_agree'){var b=$('input',el);v=b&&b.checked?'ยอมรับ':''}
+else if(f.field_type==='date'){var di=$('.date-entry-display',el);v=di?(dateDisplayToIso(di.value)||di.value.trim()):''}
 else{var i=el.querySelector('input,textarea,select');v=i?i.value:''}
 data[f.name]=v});return data}
 function sampleData(fields){var d={},n=NAMES[Math.floor(Math.random()*NAMES.length)];
@@ -1165,7 +1174,7 @@ if(!inputs.length){box.innerHTML=emptyHTML('forms','ฟอร์มนี้ย�
 box.innerHTML=inputs.map(function(f,i){var v=S.fill.data[f.name]==null?'':S.fill.data[f.name];
 var label=esc(f.label||FTL[f.field_type]||f.name),rq=(f.required||textValidationActive(f))?'<span class="rq">*</span>':'',ctl;
 if(f.field_type==='textarea')ctl='<textarea class="fin" data-fn="'+esc(f.name)+'" placeholder="'+label+'"'+(textValidationActive(f)?' required':'')+'>'+esc(v)+'</textarea>';
-else if(f.field_type==='date')ctl='<input class="fin" type="date" data-fn="'+esc(f.name)+'" value="'+esc(v)+'">';
+else if(f.field_type==='date')ctl=dateEntryMarkup(f.name,v,'simple',f.label||f.name);
 else if(f.field_type==='select'){var o=f.options.length?f.options:['ตัวเลือก 1','ตัวเลือก 2'];
 ctl='<select class="fin" data-fn="'+esc(f.name)+'"><option value="">-- เลือก --</option>'+o.map(function(x){return '<option value="'+esc(x)+'"'+(v===x?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>'}
 else if(f.field_type==='radio'||f.field_type==='checkbox'){var oo=f.options.length?f.options:['ตัวเลือก 1','ตัวเลือก 2'];
@@ -1184,6 +1193,7 @@ var v=String(S.fill.data[n]||'');
 if(f.field_type==='radio'||f.field_type==='checkbox'){var sel=v.split(', ').filter(Boolean);
 $$('input',el).forEach(function(i){i.checked=sel.indexOf(i.value)>=0})}
 else if(f.field_type==='checkbox_agree'){var b=$('input',el);if(b)b.checked=!!v}
+else if(f.field_type==='date'){var di=$('.date-entry-display',el),dp=$('.date-picker-native',el);if(di)di.value=dateIsoToDisplay(v);if(dp)dp.value=dateDisplayToIso(v)}
 else{var i=el.querySelector('input,textarea,select');if(i)i.value=v}}
 function clearErr(n){if(!S.fill.errors[n])return;delete S.fill.errors[n];
 var c=$('#fillSimple').querySelector('[data-card="'+cssEsc(n)+'"]');
@@ -1204,7 +1214,7 @@ S.fill.fields.forEach(function(f){if(INP.indexOf(f.field_type)<0)return;
 var v=String(S.fill.data[f.name]||'').trim();
 if((f.required||textValidationActive(f))&&!v)e[f.name]='กรุณากรอก '+(f.label||FTL[f.field_type]);
 if(!e[f.name]&&textValidationActive(f)){var te=textValidationError(f,v);if(te)e[f.name]=te}
-if(!e[f.name]&&f.field_type==='date'&&v&&!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v))e[f.name]='รูปแบบวันที่ไม่ถูกต้อง';
+if(!e[f.name]&&f.field_type==='date'&&v&&!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v))e[f.name]='วันที่ไม่ถูกต้อง กรุณากรอกวัน/เดือน/ปี ค.ศ. เช่น 31/12/2026';
 if(!e[f.name]&&v.length>5000)e[f.name]='ข้อความยาวเกินไป'});
 S.fill.errors=e;return e}
 function focusErr(){var n=Object.keys(S.fill.errors)[0];if(!n)return;
@@ -1296,7 +1306,7 @@ else{S.fill.data[n]=$$('input:checked',w).map(function(i){return i.value}).join(
 $$('.fopt',w).forEach(function(l){l.classList.toggle('on',$('input',l).checked)})}
 clearErr(n);updateProgress();syncPaper(n);return}
 var nn=t.dataset&&t.dataset.fn;if(!nn)return;
-S.fill.data[nn]=t.value;clearErr(nn);updateProgress();syncPaper(nn)}
+S.fill.data[nn]=t.dataset.dateDisplay||t.dataset.datePicker?dateControlValue(t,e):t.value;clearErr(nn);updateProgress();syncPaper(nn)}
 $('#fillSimple').addEventListener('input',simpleInput);
 $('#fillSimple').addEventListener('change',simpleInput);
 function paperInput(e){var t=e.target,n=t.dataset&&t.dataset.fname;if(!n)return;
@@ -1304,6 +1314,7 @@ var f=S.fill.fields.filter(function(x){return x.name===n})[0];if(!f)return;
 if(f.field_type==='radio'||f.field_type==='checkbox'){var box=$('#fillCanvas').querySelector('[data-fid="'+cssEsc(f.id)+'"]');
 S.fill.data[n]=$$('input:checked',box).map(function(i){return i.value}).join(', ')}
 else if(f.field_type==='checkbox_agree')S.fill.data[n]=t.checked?'ยอมรับ':'';
+else if(f.field_type==='date')S.fill.data[n]=dateControlValue(t,e);
 else S.fill.data[n]=t.value;
 clearErr(n);updateProgress()}
 $('#fillCanvas').addEventListener('input',paperInput);
