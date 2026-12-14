@@ -184,6 +184,10 @@ body.mini .rail-item,html.pre-mini .rail-item{justify-content:center;padding:0}
 .cmeta{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--tx3);margin:9px 0;font-family:var(--mo)}
 .cact{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px;padding-top:11px;border-top:1px dashed var(--ln)}
 .thumb{margin:10px 0;border:1px solid var(--ln);border-radius:var(--r1);overflow:hidden;background:#fff;position:relative;aspect-ratio:210/297}
+.thumb.paper-fill-link{display:block;width:100%;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;appearance:none;transition:border-color .18s var(--ez),box-shadow .18s var(--ez)}
+.thumb.paper-fill-link:hover{border-color:var(--p4);box-shadow:var(--s2)}
+.thumb.paper-fill-link:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.thumb-cta{position:absolute;left:50%;bottom:10px;z-index:3;display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:calc(100% - 20px);padding:7px 10px;border-radius:999px;background:rgba(6,42,48,.92);color:#fff;font-size:12px;font-weight:700;line-height:1.35;white-space:nowrap;box-shadow:var(--s2);transform:translateX(-50%)}
 .thumbc{position:absolute;top:0;left:0;transform-origin:0 0;width:210mm}
 .ttag{position:absolute;top:6px;right:6px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(6,42,48,.82);color:#fff;z-index:2}
 .tw{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r3);overflow:hidden;box-shadow:var(--s1)}
@@ -1133,7 +1137,7 @@ c.style.transform='scale('+(node.clientWidth/SPX)+')'}
 function pubCard(t,i){var n=(t.fields||[]).filter(function(f){return INP.indexOf(f.field_type)>=0}).length;
 return '<article class="card" style="animation-delay:'+Math.min(i*30,240)+'ms">'+
 '<div class="ctop"><h3>'+esc(t.name)+'</h3><span class="pill on">เปิดรับ</span></div><p>'+esc(t.description||'')+'</p>'+
-'<div class="thumb" data-t="'+esc(t.id)+'"><span class="ttag">A4</span><div class="thumbc"></div></div>'+
+'<button type="button" class="thumb paper-fill-link" data-t="'+esc(t.id)+'" data-fill="'+esc(t.id)+'" aria-label="กรอกแบบฟอร์มออนไลน์: '+esc(t.name)+'"><span class="ttag">A4</span><span class="thumb-cta" aria-hidden="true">'+ic('edit',12)+'แตะเพื่อกรอกออนไลน์</span><div class="thumbc"></div></button>'+
 '<div class="cmeta"><span>'+esc(t.department||'—')+'</span><span>'+n+' ช่องกรอก</span></div>'+
 '<div class="cact"><button class="btn pri" data-fill="'+esc(t.id)+'">'+ic('edit',13)+'กรอกออนไลน์</button>'+
 '<button class="btn" data-pview="'+esc(t.id)+'">'+ic('eye',13)+'ดูตัวอย่าง</button></div></article>'}
