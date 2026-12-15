@@ -943,6 +943,7 @@ r.font_size=clamp(read(f.font_size,14).v,6,72);return r}
 function setStaleFieldIds(t,ids){var u=[],seen={};(ids||[]).forEach(function(id){id=String(id||'');if(id&&isUuid(id)&&!seen[id]){seen[id]=1;u.push(id)}});
 try{Object.defineProperty(t,'_staleFieldIds',{value:u,writable:true,configurable:true,enumerable:false})}catch(e){t._staleFieldIds=u}return u}
 function syncMode(f){var key=String(f&&f.sync_group||'').trim();if(key===SYNC_SUBMITTER_NAME)return'submitter_name';if(key===SYNC_SUBMITTER_CID)return'submitter_cid';return key?'group':'none'}
+function isCredentialField(f){return !!(f&&INP.indexOf(f.field_type)>=0&&/password|รหัสผ่าน/i.test(String(f.name||'')+' '+String(f.label||'')))}
 function syncConfigurationError(fields){var groups=Object.create(null);for(var i=0;i<(fields||[]).length;i++){var f=fields[i],key=String(f&&f.sync_group||'').trim();if(!key)continue;
 if(INP.indexOf(f.field_type)<0)return'เลือก Sync ได้เฉพาะฟิลด์ที่รับข้อมูล';if(isCredentialField(f))return'ไม่อนุญาตให้ Sync ฟิลด์รหัสผ่าน เพื่อไม่ให้ค่ารหัสผ่านไปแสดงในช่องอื่น';
 if(key===SYNC_SUBMITTER_NAME||key===SYNC_SUBMITTER_CID){if(f.field_type!=='text_input')return'เชื่อมกับข้อมูลผู้กรอกได้เฉพาะฟิลด์ข้อความ';continue}
